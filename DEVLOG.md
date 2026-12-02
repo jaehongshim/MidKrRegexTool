@@ -1135,8 +1135,16 @@ BiLSTM 모델에 맥락 정보를 추가하자.
 
 - 불필요한 정보가 `infl_decomp`나 `pos_to_allowed_morphemes`에 들어가지 않도록 ValueError를 일으키는 방어 문구를 삽입하여 불필요한 정보가 조용히 포함되지 않도록 함. 
 
+## 2026-12-02
 
+### 2026년 11월 12일 회의 결과
 
+- `candidate_generator` 구현 방향을 완전히 수정하기로 함. 
+    - 토큰의 가능한 parsing을 기계적으로 만드는 함수로 변경
+
+### 오늘 한 일
+
+- bilstm-disambiguation에 앞서 브랜치를 변경.
 
 
 ### 남은 과제 (TDL)
