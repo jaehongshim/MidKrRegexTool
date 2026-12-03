@@ -1144,7 +1144,11 @@ BiLSTM 모델에 맥락 정보를 추가하자.
 
 ### 오늘 한 일
 
-- bilstm-disambiguation에 앞서 브랜치를 변경.
+- bilstm-disambiguation에 앞서 브랜치를 `candidate-segmentation`으로 변경
+
+- `candidate_segmentation.py` 생성
+    - yale 토큰을 받아 itertools의 product 함수를 이용하여 가능한 파싱을 모두 출력함.
+    - 테스트함수로 `scripts/check_segmentation.py`도 구현
 
 
 ### 남은 과제 (TDL)
