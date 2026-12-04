@@ -1188,3 +1188,8 @@ BiLSTM 모델에 맥락 정보를 추가하자.
 - **접미사 사전은 `pos_to_allowed_morphemes`에서 파생한다.** 새 골드 읽기 함수를 따로 만들지 않음
 - **함수 이름은 접두어로 역할을 드러낸다**: `load_`(파일 읽기), `extract_`(골드에서 사전 추출), `generate_`(BiLSTM용 후보 전부), `suggest_`(사람용 소수 후보), `tag_`, `build_`, `is_`
 - **문서 역할을 나눈다**: DEVLOG는 한 일과 이유가 붙은 결정, `roadmap.md`는 계획과 열린 질문, `design.md`는 구현된 것만
+
+## 2026-12-04
+
+### 오늘 한 일
+- 15세기 annotation 파일(annotation_15c.jsonl)의 어노테이션 오류 수정
