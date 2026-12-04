@@ -10,10 +10,10 @@ from prompt_toolkit import prompt
 
 from .model import Token
 from .tagger import (
-    _resolve_annotation_data,
     contains_han,
     default_annotation_dir,
     label_han,
+    resolve_annotation_path,
 )
 
 _GLOSS_RX = re.compile(r"/[A-Za-z][A-Za-z0-9_-]*")
@@ -505,7 +505,7 @@ def annotate(
     chunks: list[list[Token]] | list[tuple[Token, Token]],
     period: int,
     adjacent_contexts: dict[str, tuple[str, str, str, str]] | None,
-    annotation_data: Path | None,
+    annotation_dir: Path | None,
     lexicon: dict[str, str] | None = None,
     token_lookup: dict[tuple[str, int], Token] | None = None,
     pos_to_allowed_morphemes: dict[str, set[str]] | None = None,
@@ -518,9 +518,7 @@ def annotate(
     if not period:
         raise ValueError("Period must be specified in annotation mode.")
 
-    out_dir = (
-        annotation_data if annotation_data is not None else default_annotation_dir()
-    )
+    out_dir = annotation_dir if annotation_dir is not None else default_annotation_dir()
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / f"annotation_{period_tag}.jsonl"
 
@@ -1028,7 +1026,7 @@ def load_infl_decomp_from_annotation(
 
 
 def load_pos_to_allowed_morphemes_inventory_from_annotation(
-    annotation_data: Path, period: int | str | None = None
+    annotation_dir: Path, period: int | str | None = None
 ) -> dict[str, set[str]]:
     pos_to_allowed_morphemes: dict[str, set[str]] = {}
 
@@ -1090,10 +1088,10 @@ def load_pos_to_allowed_morphemes_inventory_from_annotation(
             #   -> state = CATEGORY_CHANGERS["NMLZ"] = "N"
             # Then, the subsequent suffixes are added to "N":{}
 
-    annotation_file = _resolve_annotation_data(annotation_data, period)
+    annotation_path = resolve_annotation_path(annotation_dir, period)
 
     try:
-        with open(annotation_file, encoding="utf-8") as f:
+        with open(annotation_path, encoding="utf-8") as f:
             for raw in f:
                 obj = json.loads(raw)
 

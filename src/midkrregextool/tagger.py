@@ -24,13 +24,12 @@ def default_annotation_dir() -> Path:
     return repo_root / "data" / "annotation"
 
 
-def _resolve_annotation_data(
-    annotation_data: Path, period: int | str | None = None
+def resolve_annotation_path(
+    annotation_dir: Path | None, period: int | str | None = None
 ) -> Path:
     period_tag = _period_tag(period)
-    annotation_dir = (
-        annotation_data if annotation_data is not None else default_annotation_dir()
-    )
+    if annotation_dir is None:
+        annotation_dir = default_annotation_dir()
     return annotation_dir / f"annotation_{period_tag}.jsonl"
 
 
@@ -46,7 +45,7 @@ def _period_tag(period: int | str | None) -> str | None:
 
 
 def load_lemma_lexicon(
-    period: int | str | None = None, *, annotation_data: Path
+    period: int | str | None = None, *, annotation_dir: Path
 ) -> dict[str, set[str]]:
 
     def _assign_pos(form_pos: str) -> tuple[str, str]:
@@ -99,11 +98,11 @@ def load_lemma_lexicon(
 
     lex: dict[str, set[str]] = {}
 
-    if annotation_data is not None:
-        annotation_file = _resolve_annotation_data(annotation_data, period)
+    if annotation_dir is not None:
+        annotation_path = resolve_annotation_path(annotation_dir, period)
 
         try:
-            with open(annotation_file, encoding="utf-8") as f:
+            with open(annotation_path, encoding="utf-8") as f:
                 for raw in f:
                     obj = json.loads(raw)
 

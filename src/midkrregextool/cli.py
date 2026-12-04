@@ -50,7 +50,7 @@ class CLIArgs:
     # display_context: bool = False
     corpus_list: bool = False
     annotation_mode: bool = False
-    annotation_data: Path | None = None
+    annotation_dir: Path | None = None
     classical_ch: bool = False
     token_repr: str | None = None
     exclude_ch: bool = False
@@ -223,23 +223,23 @@ def parse_cli_args(args: list[str] | None) -> CLIArgs:
                 "[ERROR] --pattern is required unless --annotation-mode is set."
             )
 
-    annotation_data: Path | None = None
+    annotation_dir: Path | None = None
 
     if ns.annotation_data is not None:
-        annotation_data = Path(ns.annotation_data)
+        annotation_dir = Path(ns.annotation_data)
 
-        if not annotation_data.is_absolute():
+        if not annotation_dir.is_absolute():
             repo_root = Path(__file__).resolve().parents[2]
-            annotation_data = (repo_root / annotation_data).resolve()
+            annotation_dir = (repo_root / annotation_dir).resolve()
         else:
-            annotation_data = annotation_data.resolve()
+            annotation_dir = annotation_dir.resolve()
 
-    # If --annotation-data argument is not provided, set the default annotation file directory as annotation_data
+    # If --annotation-data argument is not provided, set the default annotation file directory as annotation_dir
 
     else:
-        annotation_data = default_annotation_dir()
+        annotation_dir = default_annotation_dir()
         print(
-            f"[INFO] No --annotation-data provided. Using the files in the default annotation file directory: {annotation_data}"
+            f"[INFO] No --annotation-data provided. Using the files in the default annotation file directory: {annotation_dir}"
         )
 
     # Guard clause: no --period; individual file as --path
@@ -296,7 +296,7 @@ def parse_cli_args(args: list[str] | None) -> CLIArgs:
         sort=ns.sort,
         annotation_mode=ns.annotation_mode,
         classical_ch=ns.classical_ch,
-        annotation_data=annotation_data,
+        annotation_dir=annotation_dir,
         token_repr=token_repr,
         exclude_ch=ns.exclude_ch,
         print_corpus=ns.print_corpus,
@@ -601,7 +601,7 @@ def run_annotation(args: CLIArgs) -> None:
     # Assigning objects to the arguments
     encoding = args.encoding
     period = convert_to_century(args.period)
-    annotation_data = args.annotation_data
+    annotation_dir = args.annotation_dir
     sort = args.sort
     document_type = args.document_type
     pattern = args.pattern
@@ -629,7 +629,7 @@ def run_annotation(args: CLIArgs) -> None:
             ).strip()
             period = convert_to_century(raw)
 
-    lexicon = load_lemma_lexicon(period, annotation_data=annotation_data)
+    lexicon = load_lemma_lexicon(period, annotation_dir=annotation_dir)
 
     # ######### Debugging
     # test = ["nay", "mwos"]
@@ -679,14 +679,14 @@ def run_annotation(args: CLIArgs) -> None:
     infl_decomp = None
     pos_to_allowed_morphemes: dict[str, set[str]] = {}
 
-    if annotation_data is not None:
+    if annotation_dir is not None:
         pos_to_allowed_morphemes = (
             load_pos_to_allowed_morphemes_inventory_from_annotation(
-                annotation_data, period
+                annotation_dir, period
             )
         )
         infl_decomp = load_infl_decomp_from_annotation(
-            annotation_data / f"annotation_{period}c.jsonl",
+            annotation_dir / f"annotation_{period}c.jsonl",
             pos_to_allowed_morphemes=pos_to_allowed_morphemes,
         )
         for keys in pos_to_allowed_morphemes:
@@ -830,7 +830,7 @@ def run_annotation(args: CLIArgs) -> None:
         annotate_targets,
         period,
         adjacent_contexts,
-        annotation_data=annotation_data,
+        annotation_dir=annotation_dir,
         lexicon=lexicon,
         token_lookup=token_lookup,
         pos_to_allowed_morphemes=pos_to_allowed_morphemes,
@@ -851,7 +851,7 @@ def run_search(args: CLIArgs) -> None:
     # display_context = args.display_context
     period = convert_to_century(args.period)
     model_parameter = args.model_parameter
-    annotation_data = args.annotation_data
+    annotation_dir = args.annotation_dir
     document_type = args.document_type
     sort = args.sort
     files = collect_input_files(
@@ -872,7 +872,7 @@ def run_search(args: CLIArgs) -> None:
 
     # Search loop
 
-    lexicon = load_lemma_lexicon(period, annotation_data=annotation_data)
+    lexicon = load_lemma_lexicon(period, annotation_dir=annotation_dir)
     model, vocab = load_bilstm_artifacts(model_parameter=model_parameter)
 
     within_result_search = "n"
@@ -888,7 +888,7 @@ def run_search(args: CLIArgs) -> None:
                 args.path, period, sort=sort, document_type=document_type
             )
             last_period = period
-            lexicon = load_lemma_lexicon(period, annotation_data=annotation_data)
+            lexicon = load_lemma_lexicon(period, annotation_dir=annotation_dir)
             model, vocab = load_bilstm_artifacts(model_parameter=model_parameter)
 
             if not files:
@@ -903,13 +903,13 @@ def run_search(args: CLIArgs) -> None:
             infl_decomp = None
             pos_to_allowed_morphemes: dict[str, set[str]] = {}
 
-            if annotation_data is not None:
+            if annotation_dir is not None:
                 infl_decomp = load_infl_decomp_from_annotation(
-                    annotation_data / f"annotation_{period}c.jsonl"
+                    annotation_dir / f"annotation_{period}c.jsonl"
                 )
                 pos_to_allowed_morphemes = (
                     load_pos_to_allowed_morphemes_inventory_from_annotation(
-                        annotation_data, period
+                        annotation_dir, period
                     )
                 )
 
@@ -1068,7 +1068,7 @@ def run_print_corpus(args: CLIArgs) -> None:
     # Assigning objects to arguments
     encoding = args.encoding
     period = convert_to_century(args.period)
-    annotation_data = args.annotation_data
+    annotation_dir = args.annotation_dir
     sort = args.sort
     document_type = args.document_type
     files = collect_input_files(
@@ -1088,19 +1088,19 @@ def run_print_corpus(args: CLIArgs) -> None:
 
     # Print loop
 
-    lexicon = load_lemma_lexicon(period, annotation_data=annotation_data)
+    lexicon = load_lemma_lexicon(period, annotation_dir=annotation_dir)
     model, vocab = load_bilstm_artifacts(model_parameter=model_parameter)
 
     infl_decomp = None
     pos_to_allowed_morphemes: dict[str, set[str]] = {}
 
-    if annotation_data is not None:
+    if annotation_dir is not None:
         infl_decomp = load_infl_decomp_from_annotation(
-            annotation_data / f"annotation_{period}c.jsonl"
+            annotation_dir / f"annotation_{period}c.jsonl"
         )
         pos_to_allowed_morphemes = (
             load_pos_to_allowed_morphemes_inventory_from_annotation(
-                annotation_data, period
+                annotation_dir, period
             )
         )
 

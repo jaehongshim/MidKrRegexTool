@@ -106,11 +106,11 @@ TEST_CASES = [
 def run_tests():
     period = 15
     repo_root = Path(__file__).resolve().parents[2]
-    annotation_data = repo_root / "data" / "annotation"
+    annotation_dir = repo_root / "data" / "annotation"
 
-    lexicon = load_lemma_lexicon(period, annotation_data=annotation_data)
+    lexicon = load_lemma_lexicon(period, annotation_dir=annotation_dir)
     infl_decomp = load_infl_decomp_from_annotation(
-        annotation_data / f"annotation_{period}c.jsonl"
+        annotation_dir / f"annotation_{period}c.jsonl"
     )
 
     for case in TEST_CASES:
