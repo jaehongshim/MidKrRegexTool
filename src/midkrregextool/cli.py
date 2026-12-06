@@ -629,14 +629,14 @@ def run_annotation(args: CLIArgs) -> None:
             ).strip()
             period = convert_to_century(raw)
 
-    lexicon = load_lemma_lexicon(period, annotation_dir=annotation_dir)
+    lemma_lexicon = load_lemma_lexicon(period, annotation_dir=annotation_dir)
 
     # ######### Debugging
     # test = ["nay", "mwos"]
 
-    # for key in lexicon:
+    # for key in lemma_lexicon:
     #     if key in test:
-    #         print(f"{key}: {lexicon[key]}")
+    #         print(f"{key}: {lemma_lexicon[key]}")
 
     # m = input("")
     # ######### Debugging
@@ -676,24 +676,24 @@ def run_annotation(args: CLIArgs) -> None:
         )  # If pattern has a space, annotation unit becomes (Token, Token)
 
     # Load
-    infl_decomp = None
-    pos_to_allowed_morphemes: dict[str, set[str]] = {}
+    suffix_chains = None
+    allowed_suffixes_by_pos: dict[str, set[str]] = {}
 
     if annotation_dir is not None:
-        pos_to_allowed_morphemes = (
+        allowed_suffixes_by_pos = (
             load_pos_to_allowed_morphemes_inventory_from_annotation(
                 annotation_dir, period
             )
         )
-        infl_decomp = load_infl_decomp_from_annotation(
+        suffix_chains = load_infl_decomp_from_annotation(
             annotation_dir / f"annotation_{period}c.jsonl",
-            pos_to_allowed_morphemes=pos_to_allowed_morphemes,
+            allowed_suffixes_by_pos=allowed_suffixes_by_pos,
         )
-        for keys in pos_to_allowed_morphemes:
-            print(f"{keys}: {pos_to_allowed_morphemes[keys]}")
+        for keys in allowed_suffixes_by_pos:
+            print(f"{keys}: {allowed_suffixes_by_pos[keys]}")
 
-    # for pos in pos_to_allowed_morphemes.keys():
-    #     suffixes = pos_to_allowed_morphemes.get(pos)
+    # for pos in allowed_suffixes_by_pos.keys():
+    #     suffixes = allowed_suffixes_by_pos.get(pos)
     #     for suffix in suffixes:
     #         print(f"{pos}: {suffix}")
     #     m = input("")
@@ -713,9 +713,9 @@ def run_annotation(args: CLIArgs) -> None:
 
         tokens = tag_tokens(
             tokens,
-            lexicon=lexicon,
-            infl_decomp=infl_decomp,
-            pos_to_allowed_morphemes=pos_to_allowed_morphemes,
+            lemma_lexicon=lemma_lexicon,
+            suffix_chains=suffix_chains,
+            allowed_suffixes_by_pos=allowed_suffixes_by_pos,
             model=model,
             vocab=vocab,
             model_parameter=model_parameter,
@@ -803,7 +803,7 @@ def run_annotation(args: CLIArgs) -> None:
         annotate_targets = all_chunks
     print(f"[TIMING] target selection: {time.perf_counter() - t_select:.3f}s")
 
-    known_rests = set(infl_decomp) if infl_decomp else set()
+    known_rests = set(suffix_chains) if suffix_chains else set()
 
     t_sort = time.perf_counter()
     if pattern and is_bigram:
@@ -817,7 +817,9 @@ def run_annotation(args: CLIArgs) -> None:
             annotate_targets,
             key=lambda chunk: min(
                 (
-                    annotation_priority(tok, lexicon=lexicon, known_rests=known_rests)
+                    annotation_priority(
+                        tok, lemma_lexicon=lemma_lexicon, known_rests=known_rests
+                    )
                     for tok in chunk
                 ),
                 default=(3, ""),
@@ -831,9 +833,9 @@ def run_annotation(args: CLIArgs) -> None:
         period,
         adjacent_contexts,
         annotation_dir=annotation_dir,
-        lexicon=lexicon,
+        lemma_lexicon=lemma_lexicon,
         token_lookup=token_lookup,
-        pos_to_allowed_morphemes=pos_to_allowed_morphemes,
+        allowed_suffixes_by_pos=allowed_suffixes_by_pos,
     )
     print(f"[TIMING] annotate(): {time.perf_counter() - t_annotate:.3f}s")
 
@@ -872,7 +874,7 @@ def run_search(args: CLIArgs) -> None:
 
     # Search loop
 
-    lexicon = load_lemma_lexicon(period, annotation_dir=annotation_dir)
+    lemma_lexicon = load_lemma_lexicon(period, annotation_dir=annotation_dir)
     model, vocab = load_bilstm_artifacts(model_parameter=model_parameter)
 
     within_result_search = "n"
@@ -888,7 +890,7 @@ def run_search(args: CLIArgs) -> None:
                 args.path, period, sort=sort, document_type=document_type
             )
             last_period = period
-            lexicon = load_lemma_lexicon(period, annotation_dir=annotation_dir)
+            lemma_lexicon = load_lemma_lexicon(period, annotation_dir=annotation_dir)
             model, vocab = load_bilstm_artifacts(model_parameter=model_parameter)
 
             if not files:
@@ -900,14 +902,14 @@ def run_search(args: CLIArgs) -> None:
 
             all_hits = []
 
-            infl_decomp = None
-            pos_to_allowed_morphemes: dict[str, set[str]] = {}
+            suffix_chains = None
+            allowed_suffixes_by_pos: dict[str, set[str]] = {}
 
             if annotation_dir is not None:
-                infl_decomp = load_infl_decomp_from_annotation(
+                suffix_chains = load_infl_decomp_from_annotation(
                     annotation_dir / f"annotation_{period}c.jsonl"
                 )
-                pos_to_allowed_morphemes = (
+                allowed_suffixes_by_pos = (
                     load_pos_to_allowed_morphemes_inventory_from_annotation(
                         annotation_dir, period
                     )
@@ -922,9 +924,9 @@ def run_search(args: CLIArgs) -> None:
 
                 tokens = tag_tokens(
                     tokens,
-                    lexicon=lexicon,
-                    infl_decomp=infl_decomp,
-                    pos_to_allowed_morphemes=pos_to_allowed_morphemes,
+                    lemma_lexicon=lemma_lexicon,
+                    suffix_chains=suffix_chains,
+                    allowed_suffixes_by_pos=allowed_suffixes_by_pos,
                     model=model,
                     vocab=vocab,
                     model_parameter=model_parameter,
@@ -1088,17 +1090,17 @@ def run_print_corpus(args: CLIArgs) -> None:
 
     # Print loop
 
-    lexicon = load_lemma_lexicon(period, annotation_dir=annotation_dir)
+    lemma_lexicon = load_lemma_lexicon(period, annotation_dir=annotation_dir)
     model, vocab = load_bilstm_artifacts(model_parameter=model_parameter)
 
-    infl_decomp = None
-    pos_to_allowed_morphemes: dict[str, set[str]] = {}
+    suffix_chains = None
+    allowed_suffixes_by_pos: dict[str, set[str]] = {}
 
     if annotation_dir is not None:
-        infl_decomp = load_infl_decomp_from_annotation(
+        suffix_chains = load_infl_decomp_from_annotation(
             annotation_dir / f"annotation_{period}c.jsonl"
         )
-        pos_to_allowed_morphemes = (
+        allowed_suffixes_by_pos = (
             load_pos_to_allowed_morphemes_inventory_from_annotation(
                 annotation_dir, period
             )
@@ -1113,9 +1115,9 @@ def run_print_corpus(args: CLIArgs) -> None:
 
         tokens = tag_tokens(
             tokens,
-            lexicon=lexicon,
-            infl_decomp=infl_decomp,
-            pos_to_allowed_morphemes=pos_to_allowed_morphemes,
+            lemma_lexicon=lemma_lexicon,
+            suffix_chains=suffix_chains,
+            allowed_suffixes_by_pos=allowed_suffixes_by_pos,
             model=model,
             vocab=vocab,
             model_parameter=model_parameter,

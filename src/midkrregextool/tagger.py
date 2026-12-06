@@ -175,8 +175,8 @@ def label_han(yale: str) -> list[str, str]:
 
 def analyze_yale(
     yale: str,
-    lexicon: dict[str, str] | None = None,
-    infl_decomp: dict[str, list[str]] | None = None,
+    lemma_lexicon: dict[str, str] | None = None,
+    suffix_chains: dict[str, list[str]] | None = None,
 ) -> list[str]:
 
     candidates = []
@@ -184,17 +184,17 @@ def analyze_yale(
     if not yale:
         return []  # guard against missing yale
 
-    if not infl_decomp:
-        infl_decomp = {}
+    if not suffix_chains:
+        suffix_chains = {}
 
-    if not lexicon:
-        lexicon = dict()
+    if not lemma_lexicon:
+        lemma_lexicon = dict()
 
-    lemma_list = sorted(lexicon.keys(), key=len, reverse=True)
+    lemma_list = sorted(lemma_lexicon.keys(), key=len, reverse=True)
 
-    # First, prefer exact surface lemma matches already present in the lexicon.
-    if yale in lexicon:
-        candidates.append(f"{lexicon[yale]}/LEM")
+    # First, prefer exact surface lemma matches already present in the lemma_lexicon.
+    if yale in lemma_lexicon:
+        candidates.append(f"{lemma_lexicon[yale]}/LEM")
 
     # Then check lemmas with restored material in parentheses.
     # Ignore the parenthesized part only for surface matching.
@@ -209,11 +209,11 @@ def analyze_yale(
         if yale.startswith(surface_lem):
             suffix = yale[len(surface_lem) :]
 
-            lem_pos = lexicon[lem]
+            lem_pos = lemma_lexicon[lem]
 
             if not suffix:
                 candidates.append(f"{lem_pos}/LEM")
-            if suffix in infl_decomp:
+            if suffix in suffix_chains:
                 candidates.append(f"{lem_pos}/LEM-{suffix}/INFL")
 
     # 한자를 포함하는 경우 기계적으로 태깅이 가능하도록 한자어 포함 여부를 검사
@@ -279,9 +279,9 @@ def load_bilstm_artifacts(
 def tag_tokens(
     tokens: list[Token],
     *,
-    lexicon: dict[str, str],
-    infl_decomp: dict[str, str] | None = None,
-    pos_to_allowed_morphemes: dict[str, set[str]] | None = None,
+    lemma_lexicon: dict[str, str],
+    suffix_chains: dict[str, str] | None = None,
+    allowed_suffixes_by_pos: dict[str, set[str]] | None = None,
     model: CandidateScorer | None = None,
     vocab: dict[str, int] | None = None,
     model_parameter: str | None = None,
@@ -298,13 +298,13 @@ def tag_tokens(
         if not parts:
             return True
 
-        if not pos_to_allowed_morphemes:
+        if not allowed_suffixes_by_pos:
             return True
 
         state = left.split("/")[-1]
 
         for part in parts:
-            allowed = pos_to_allowed_morphemes.get(state)
+            allowed = allowed_suffixes_by_pos.get(state)
             if allowed and part not in allowed:
                 return False
 
@@ -319,8 +319,8 @@ def tag_tokens(
         # 초벌 태깅: `token`의 `yale`에 대해 가능한 [LEMMA]/POS/LEM-[SUFFIX]/INFL를 담은 리스트를 돌려주는 부분
         analyzed_list = analyze_yale(
             token.yale,
-            lexicon,
-            infl_decomp,
+            lemma_lexicon,
+            suffix_chains,
         )
 
         # 2026년 10월 27일 현재 한자어를 포함한 경우가 아니라면 가능한 형태소 분석형이 골드로부터 추출되지 않는 경우 아예 "NO-TAGGED-FORM"이 리턴됨.
@@ -341,9 +341,9 @@ def tag_tokens(
                 else:
                     continue
 
-            if infl_decomp is not None:
+            if suffix_chains is not None:
                 infl = infl_from_tagged_form(analyzed)
-                segmented_list = infl_decomp.get(infl)
+                segmented_list = suffix_chains.get(infl)
                 if not segmented_list:
                     candidates.append(analyzed)
                     continue

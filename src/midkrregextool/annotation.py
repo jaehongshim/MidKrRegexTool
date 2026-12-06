@@ -33,13 +33,13 @@ def candidate_generator(
     period,
     *,
     token_lookup: dict[tuple[str, int], Token] | None = None,
-    infl_decomp: dict[str, list[str]] | None = None,
-    lexicon: dict[str, str] | None = None,
-    pos_to_allowed_morphemes: dict[str, set[str]] | None = None,
+    suffix_chains: dict[str, list[str]] | None = None,
+    lemma_lexicon: dict[str, str] | None = None,
+    allowed_suffixes_by_pos: dict[str, set[str]] | None = None,
 ) -> list[str]:
 
     def _suffix_filter(
-        lem_pos: str, segmented: str, pos_to_allowed_morphemes: dict[str, set[str]]
+        lem_pos: str, segmented: str, allowed_suffixes_by_pos: dict[str, set[str]]
     ) -> bool:
 
         possible_tagging = True
@@ -66,7 +66,7 @@ def candidate_generator(
             # 전성어미를 위해 형태소 정보만을 뽑아냄.
             tag = morpheme.split("/")[-1]
             # 해당 형태소가 현재 어휘 부류에서 허용되지 않는 것이면 bool을 FALSE로 하고 더 이상 검사하지 않음.
-            if morpheme not in pos_to_allowed_morphemes[state]:
+            if morpheme not in allowed_suffixes_by_pos[state]:
                 possible_tagging = False
                 return possible_tagging
 
@@ -80,10 +80,10 @@ def candidate_generator(
     if not yale:
         return []
 
-    if lexicon is None:
-        lexicon = {}
-    if infl_decomp is None:
-        infl_decomp = {}
+    if lemma_lexicon is None:
+        lemma_lexicon = {}
+    if suffix_chains is None:
+        suffix_chains = {}
 
     candidates: list[str] = []
 
@@ -91,14 +91,14 @@ def candidate_generator(
     if m:
         lem = m.group(1)
         rest = m.group(2)
-        if rest in infl_decomp:
-            for segmented in infl_decomp[rest]:
+        if rest in suffix_chains:
+            for segmented in suffix_chains[rest]:
                 # print(f"segmented: {segmented}")
                 lem_pos = lem + "/V.CH/LEM"
                 if not _suffix_filter(
                     lem_pos,
                     segmented,
-                    pos_to_allowed_morphemes,
+                    allowed_suffixes_by_pos,
                 ):
                     continue
                 candidates.append(f"{lem}/V.CH/LEM-{segmented}")
@@ -108,15 +108,15 @@ def candidate_generator(
         if m:
             lem = m.group(1)
             rest = m.group(2)
-            if rest in infl_decomp:
-                for segmented in infl_decomp[rest]:
+            if rest in suffix_chains:
+                for segmented in suffix_chains[rest]:
                     # print(f"segmented: {segmented}")
                     # 여기도 필터링
                     lem_pos = lem + "/N.CH/LEM"
                     if not _suffix_filter(
                         lem_pos,
                         segmented,
-                        pos_to_allowed_morphemes,
+                        allowed_suffixes_by_pos,
                     ):
                         continue
                     candidates.append(f"{lem}/N.CH/LEM-{segmented}")
@@ -126,18 +126,18 @@ def candidate_generator(
         lem = m.group(1)
         candidates.append(f"{lem}/N.CH/LEM")
 
-    # 1. lexicon-first + learned exact suffix
-    for lem, lem_pos_set in lexicon.items():
+    # 1. lemma_lexicon-first + learned exact suffix
+    for lem, lem_pos_set in lemma_lexicon.items():
         if yale.startswith(lem):
             rest = yale[len(lem) :]
-            if rest in infl_decomp:
-                for segmented in infl_decomp[rest]:
+            if rest in suffix_chains:
+                for segmented in suffix_chains[rest]:
                     # print(f"segmented: {segmented}")
                     for lem_pos in lem_pos_set:
                         if not _suffix_filter(
                             lem_pos,
                             segmented,
-                            pos_to_allowed_morphemes,
+                            allowed_suffixes_by_pos,
                         ):
                             continue
                         candidates.append(f"{lem_pos}/LEM-{segmented}")
@@ -146,17 +146,17 @@ def candidate_generator(
                     candidates.append(f"{lem_pos}/LEM")
 
     # 2. suffix-first + learned exact suffix
-    for rest, segmented_list in infl_decomp.items():
+    for rest, segmented_list in suffix_chains.items():
         if yale.endswith(rest):
             stem = yale[: -len(rest)]
-            if stem and stem in lexicon:
+            if stem and stem in lemma_lexicon:
                 for segmented in segmented_list:
                     # print(f"segmented: {segmented}")
-                    for lem_pos in lexicon[stem]:
+                    for lem_pos in lemma_lexicon[stem]:
                         if not _suffix_filter(
                             lem_pos,
                             segmented,
-                            pos_to_allowed_morphemes,
+                            allowed_suffixes_by_pos,
                         ):
                             continue
                         candidates.append(f"{lem_pos}/LEM-{segmented}")
@@ -294,18 +294,18 @@ def _prompt_gold(
 
 def has_known_parse(
     yale: str,
-    lexicon: dict[str, str],
-    infl_decomp: dict[str, list[str]],
+    lemma_lexicon: dict[str, str],
+    suffix_chains: dict[str, list[str]],
 ) -> bool:
-    for lem in lexicon:
+    for lem in lemma_lexicon:
         if yale.startswith(lem):
             rest = yale[len(lem) :]
-            if rest in infl_decomp:
+            if rest in suffix_chains:
                 return True
-    for rest in infl_decomp:
+    for rest in suffix_chains:
         if yale.endswith(rest):
             stem = yale[: -len(rest)]
-            if stem and stem in lexicon:
+            if stem and stem in lemma_lexicon:
                 return True
     return False
 
@@ -313,7 +313,7 @@ def has_known_parse(
 def annotation_priority(
     token: Token,
     *,
-    lexicon: dict[str, str],
+    lemma_lexicon: dict[str, str],
     known_rests: set[str],
 ) -> tuple[int, str]:
     yale = (token.yale or "").strip()
@@ -325,7 +325,7 @@ def annotation_priority(
         stem = yale[:i]
         rest = yale[i:]
 
-        if not known_stem and stem in lexicon:
+        if not known_stem and stem in lemma_lexicon:
             known_stem = True
 
         if not known_rest and rest in known_rests:
@@ -506,9 +506,9 @@ def annotate(
     period: int,
     adjacent_contexts: dict[str, tuple[str, str, str, str]] | None,
     annotation_dir: Path | None,
-    lexicon: dict[str, str] | None = None,
+    lemma_lexicon: dict[str, str] | None = None,
     token_lookup: dict[tuple[str, int], Token] | None = None,
-    pos_to_allowed_morphemes: dict[str, set[str]] | None = None,
+    allowed_suffixes_by_pos: dict[str, set[str]] | None = None,
 ) -> None:
 
     period_tag = f"{period}c"
@@ -522,16 +522,16 @@ def annotate(
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / f"annotation_{period_tag}.jsonl"
 
-    infl_decomp = load_infl_decomp_from_annotation(
-        out_path, pos_to_allowed_morphemes=pos_to_allowed_morphemes
+    suffix_chains = load_infl_decomp_from_annotation(
+        out_path, allowed_suffixes_by_pos=allowed_suffixes_by_pos
     )
 
     # -wo/WO 누락된 것 맞음.
 
-    # for item in infl_decomp:
+    # for item in suffix_chains:
     #     print(f"{item}")
     #     if item == "wo":
-    #         m = input(f"{infl_decomp[item]}")
+    #         m = input(f"{suffix_chains[item]}")
 
     # If first item is a tuple, annotation unit is a bigram: (Token, Token).
     # Otherwise each item is an anno-chunk: list[Token] (context-ordered).
@@ -603,9 +603,9 @@ def annotate(
                             token,
                             period,
                             token_lookup=token_lookup,
-                            infl_decomp=infl_decomp,
-                            lexicon=lexicon,
-                            pos_to_allowed_morphemes=pos_to_allowed_morphemes,
+                            suffix_chains=suffix_chains,
+                            lemma_lexicon=lemma_lexicon,
+                            allowed_suffixes_by_pos=allowed_suffixes_by_pos,
                         )
                         candidate_cache[cache_key] = candidates
 
@@ -744,9 +744,9 @@ def annotate(
                                 token,
                                 period,
                                 token_lookup=token_lookup,
-                                infl_decomp=infl_decomp,
-                                lexicon=lexicon,
-                                pos_to_allowed_morphemes=pos_to_allowed_morphemes,
+                                suffix_chains=suffix_chains,
+                                lemma_lexicon=lemma_lexicon,
+                                allowed_suffixes_by_pos=allowed_suffixes_by_pos,
                             )
                             candidate_cache[cache_key] = candidates
 
@@ -966,7 +966,7 @@ def identify_pos(gold: str) -> str:
 def load_infl_decomp_from_annotation(
     annotation_path: Path,
     *,
-    pos_to_allowed_morphemes: dict[str, set[str]] | None = None,
+    allowed_suffixes_by_pos: dict[str, set[str]] | None = None,
 ) -> dict[str, list[str]]:
 
     d: dict[str, list[str]] = {}
@@ -1004,9 +1004,9 @@ def load_infl_decomp_from_annotation(
                         if segmented not in d[infl_surface]:
                             d[infl_surface].append(segmented)
 
-                        # 마지막으로 pos_to_allowed_morphemes 검사
+                        # 마지막으로 allowed_suffixes_by_pos 검사
 
-                        for tagged_suffix in pos_to_allowed_morphemes[pos]:
+                        for tagged_suffix in allowed_suffixes_by_pos[pos]:
                             suffix = tagged_suffix.split("/", 1)[0].strip()
                             if suffix == infl_surface:
                                 if tagged_suffix not in d[infl_surface]:
@@ -1017,7 +1017,7 @@ def load_infl_decomp_from_annotation(
                         #     print(f"\tinfl_surface:{infl_surface}")
                         #     input(f"\tinfl_decomp(infl_surface):{d[infl_surface]}")
     except Exception as e:
-        print(f"[ERROR] {e}. infl_decomp has not been created.")
+        print(f"[ERROR] {e}. suffix_chains has not been created.")
         print(f"[ERROR] last gm: {current_gm!r}")
         traceback.print_exc()
         raise
@@ -1028,7 +1028,7 @@ def load_infl_decomp_from_annotation(
 def load_pos_to_allowed_morphemes_inventory_from_annotation(
     annotation_dir: Path, period: int | str | None = None
 ) -> dict[str, set[str]]:
-    pos_to_allowed_morphemes: dict[str, set[str]] = {}
+    allowed_suffixes_by_pos: dict[str, set[str]] = {}
 
     def _add_from_gold_morph(m: str) -> None:
         """
@@ -1067,17 +1067,17 @@ def load_pos_to_allowed_morphemes_inventory_from_annotation(
             if "/" not in part:
                 continue
 
-            if state not in pos_to_allowed_morphemes:
-                pos_to_allowed_morphemes[state] = set()
-                # pos_to_allowed_morphemes = {"A": set()}
+            if state not in allowed_suffixes_by_pos:
+                allowed_suffixes_by_pos[state] = set()
+                # allowed_suffixes_by_pos = {"A": set()}
             if state in ("A", "V") and part.endswith("/TOP"):
                 print(f"[DEBUG] {state}에 TOP 추가: {m}")
             # 여전히 불필요한 정보가 있는지 걸러내는 가드
             if "/LEM" in part:
                 raise ValueError(f"[GOLD ERROR] Unnecessary information found in {m!r}")
-            pos_to_allowed_morphemes[state].add(part)
-            # pos_to_allowed_morphemes["A"] = set()
-            # pos_to_allowed_morphemes["A"].add("no/PRS") → {"no/PRS"}
+            allowed_suffixes_by_pos[state].add(part)
+            # allowed_suffixes_by_pos["A"] = set()
+            # allowed_suffixes_by_pos["A"].add("no/PRS") → {"no/PRS"}
 
             tag = part.split("/")[-1]
             # tag = "PRS"
@@ -1100,6 +1100,6 @@ def load_pos_to_allowed_morphemes_inventory_from_annotation(
                     if m:
                         _add_from_gold_morph(m)
     except (OSError, json.JSONDecodeError):
-        return pos_to_allowed_morphemes
+        return allowed_suffixes_by_pos
 
-    return pos_to_allowed_morphemes
+    return allowed_suffixes_by_pos

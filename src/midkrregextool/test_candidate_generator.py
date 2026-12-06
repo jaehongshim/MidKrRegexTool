@@ -108,8 +108,8 @@ def run_tests():
     repo_root = Path(__file__).resolve().parents[2]
     annotation_dir = repo_root / "data" / "annotation"
 
-    lexicon = load_lemma_lexicon(period, annotation_dir=annotation_dir)
-    infl_decomp = load_infl_decomp_from_annotation(
+    lemma_lexicon = load_lemma_lexicon(period, annotation_dir=annotation_dir)
+    suffix_chains = load_infl_decomp_from_annotation(
         annotation_dir / f"annotation_{period}c.jsonl"
     )
 
@@ -120,8 +120,8 @@ def run_tests():
             token,
             period=period,
             token_lookup=token_lookup,
-            infl_decomp=infl_decomp,
-            lexicon=lexicon,
+            suffix_chains=suffix_chains,
+            lemma_lexicon=lemma_lexicon,
         )
 
         print(f"\n[CASE] {case['name']}")
