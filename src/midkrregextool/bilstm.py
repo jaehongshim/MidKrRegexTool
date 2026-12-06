@@ -17,7 +17,7 @@ from torch.utils.data import Dataset
 from .model import Token
 
 
-def build_annotated_examples(
+def build_training_examples(
     tokens: list[Token],
     gold_lookup: dict[tuple[str, int], str],
     n: int,
@@ -130,7 +130,7 @@ def build_annotated_examples(
 def build_morph_vocab(annotated_examples: list[dict]) -> dict[str, int]:
     """
     입력:
-        annotated_examples: build_annotated_examples()가 만든 딕셔너리 리스트.
+        annotated_examples: build_training_examples()가 만든 딕셔너리 리스트.
             각 원소는 "candidates" 키에 문자열 리스트(후보 tagged_form들)를
             담고 있다.
 
@@ -193,7 +193,7 @@ def build_morph_vocab(annotated_examples: list[dict]) -> dict[str, int]:
 def build_char_vocab(annotated_examples: list[dict]) -> dict[str, int]:
     """
     입력:
-        annotated_examples: build_annotated_examples()가 만든 딕셔너리 리스트.
+        annotated_examples: build_training_examples()가 만든 딕셔너리 리스트.
             각 원소는 "candidates" 키에 문자열 리스트(후보 tagged_form들)를
             담고 있다.
 
@@ -541,7 +541,7 @@ def evaluate_model(
     model_parameter: str | None = None,
 ) -> dict:
     """
-    examples: build_annotated_examples()가 만든 test 예시 리스트
+    examples: build_training_examples()가 만든 test 예시 리스트
         (split_train_test()로 나눈 test_examples를 넣는다).
     vocab, model: c_model/c_vocab 또는 m_model/m_vocab.
         model이 None이면 baseline(candidates[0])으로 채점한다.

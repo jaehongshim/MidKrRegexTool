@@ -233,7 +233,7 @@ def analyze_yale(
     return list(dict.fromkeys(candidates))
 
 
-def load_bilstm_artifacts(
+def load_bilstm_model_and_vocab(
     model_path: Path | None = None,
     vocab_path: Path | None = None,
     *,

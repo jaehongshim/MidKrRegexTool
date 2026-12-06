@@ -32,7 +32,7 @@ from midkrregextool.search import search_tokens
 from midkrregextool.tagger import (
     default_annotation_dir,
     extract_lemma_lexicon,
-    load_bilstm_artifacts,
+    load_bilstm_model_and_vocab,
     tag_tokens,
 )
 from midkrregextool.yale import attach_yale
@@ -641,7 +641,7 @@ def run_annotation(args: CLIArgs) -> None:
     # m = input("")
     # ######### Debugging
 
-    model, vocab = load_bilstm_artifacts(model_parameter=model_parameter)
+    model, vocab = load_bilstm_model_and_vocab(model_parameter=model_parameter)
 
     t0 = time.perf_counter()
     files = collect_input_files(
@@ -873,7 +873,7 @@ def run_search(args: CLIArgs) -> None:
     # Search loop
 
     lemma_lexicon = extract_lemma_lexicon(period, annotation_dir=annotation_dir)
-    model, vocab = load_bilstm_artifacts(model_parameter=model_parameter)
+    model, vocab = load_bilstm_model_and_vocab(model_parameter=model_parameter)
 
     within_result_search = "n"
 
@@ -889,7 +889,7 @@ def run_search(args: CLIArgs) -> None:
             )
             last_period = period
             lemma_lexicon = extract_lemma_lexicon(period, annotation_dir=annotation_dir)
-            model, vocab = load_bilstm_artifacts(model_parameter=model_parameter)
+            model, vocab = load_bilstm_model_and_vocab(model_parameter=model_parameter)
 
             if not files:
                 print(f"[INFO] No supported files found for period={period}.")
@@ -1087,7 +1087,7 @@ def run_print_corpus(args: CLIArgs) -> None:
     # Print loop
 
     lemma_lexicon = extract_lemma_lexicon(period, annotation_dir=annotation_dir)
-    model, vocab = load_bilstm_artifacts(model_parameter=model_parameter)
+    model, vocab = load_bilstm_model_and_vocab(model_parameter=model_parameter)
 
     suffix_chains = None
     allowed_suffixes_by_pos: dict[str, set[str]] = {}
