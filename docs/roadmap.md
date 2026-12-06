@@ -1,4 +1,4 @@
-<!-- Last updated: 2026-12-03 -->
+<!-- Last updated: 2026-12-07 -->
 
 # Roadmap: Pipeline-oriented Refactoring & Feature Expansion
 
@@ -38,7 +38,7 @@ Phase 8 (BiLSTM) resumes on `bilstm-disambiguation` after Phase 7.
 - ~~Extend analysis model to support stem + ordered inflectional morpheme chains~~
   - e.g., `nilo/V/LEM-te/IPFV-si/HON-ni/FIN`
 - ~~Redesign annotation data format to store inflectional segmentation (`gold_morph` in JSONL)~~
-- ~~Introduce morpheme-level lexicon built from annotation data (`infl_decomp`, `pos_to_allowed_morphemes`)~~
+- ~~Introduce morpheme-level lexicon built from annotation data (`suffix_chains`, `allowed_suffixes_by_pos`)~~
   - *Phase 7: the tagging pipeline stops using whole-suffix-chain lookup; annotation mode keeps it.*
 - ~~Implement inflection-internal segmenter (learned suffix decomposition from annotation data)~~
 
@@ -47,8 +47,8 @@ Phase 8 (BiLSTM) resumes on `bilstm-disambiguation` after Phase 7.
 ## Phase 4. Annotation Efficiency
 
 - ~~Skip tokens already present in `token_gold` (re-annotation prevention)~~
-- ~~Skip tokens fully parseable from existing lexicon + `infl_decomp` (`has_known_parse`)~~ (monogram loop)
-- ~~Add candidate caching to avoid repeated `candidate_generator()` calls~~
+- ⬜ Skip tokens already covered by gold. `is_covered_by_gold()` (formerly `has_known_parse`) has no caller; `annotation_sort_key()` only reorders tokens. Decide: restore skipping or drop the function.
+- ~~Add candidate caching to avoid repeated `suggest_annotation_candidates()` calls~~
 - ~~Add timing instrumentation to annotation pipeline~~
 - ⬜ Unknown-lemma tokens: propose `stem/{POS|POS}/LEM-suffixes`, with the POS set inferred from the known suffix (see Phase 7)
 
@@ -89,15 +89,9 @@ Design decisions and reasons: see `DEVLOG.md` (2026-12-03).
 
 ### Tasks (one item = one commit)
 
-- ⬜ Fix 8 gold entries lacking the `/LEM` marker in `annotation_15c.jsonl`
-  (`귀와`, `아니호리라`, `나도`, `忽然히`, `□□`, `버서□`, `엇던`, `나옷`)
-  - First decide how to write `/UNK` for damaged characters (`□□`, `버서□`).
+- ~~Fix 8 gold entries lacking the `/LEM` marker in `annotation_15c.jsonl`~~ (`f65233d`)
 - ~~Stage 1: `candidate_segmentation.py`, `scripts/check_segmentation.py`~~ (`032ee1b`)
-- ⬜ Rename for clarity (pure `refactor:` commits, no behavior change). Prefix rule: `load_` reads a file, `extract_` builds a dictionary from gold, `generate_` makes all candidates (for BiLSTM), `suggest_` makes few candidates (for humans), `tag_` attaches tags, `build_` makes training material, `is_` returns bool.
-  - Variables: `annotation_data` (directory) → `annotation_dir`; `annotation_file` → `annotation_path`; `lexicon` → `lemma_lexicon`; `infl_decomp` → `suffix_chains`; `pos_to_allowed_morphemes` → `allowed_suffixes_by_pos`. The CLI flag `--annotation-data` stays.
-  - Gold readers: `load_lemma_lexicon` → `extract_lemma_lexicon`; `load_infl_decomp_from_annotation` → `extract_suffix_chains`; `load_pos_to_allowed_morphemes_inventory_from_annotation` → `extract_allowed_suffixes_by_pos`; `identify_pos` → `extract_lemma_pos`; `_resolve_annotation_data` → `resolve_annotation_path`; nested `_add_from_gold_morph` → `_add_lemma_entry` / `_add_allowed_suffixes`.
-  - Annotation: `candidate_generator` → `suggest_annotation_candidates`; `format_candidate` → `print_candidates`; `has_known_parse` → `is_covered_by_gold`; `annotation_priority` → `annotation_sort_key`; `apply_session_gold` → `promote_session_gold`; `build_adjacent_contexts` / `get_adjacent_contexts` → `build_source_contexts` / `get_source_contexts`; `load_token_gold_morph` → `load_gold_morph_by_surface`; `load_annotated_keys` → `load_annotated_positions`.
-  - Tagger / BiLSTM: `load_bilstm_artifacts` → `load_bilstm_model_and_vocab`; `build_annotated_examples` → `build_training_examples`.
+- ~~Rename for clarity~~ (`b9bc8fc`, `588270d`, `919ffea`, `31ed06c`, `0ba50d6`; old → new names in each commit message)
 - ⬜ `extract_suffix_lexicon`: derive the suffix-piece dictionary from `allowed_suffixes_by_pos` (surface → tagged pieces)
   - `feat: derive suffix piece dictionary from allowed suffixes`
 - ⬜ Stage 2: `tag_segmentation` and `generate_tagging_candidates` (Stage 1 + Stage 2; unseen lemma → `/UNK`)
@@ -106,7 +100,16 @@ Design decisions and reasons: see `DEVLOG.md` (2026-12-03).
 - ⬜ Annotation mode: for unknown lemmas, show the inferred POS set in one line (e.g. `moyngko/{V|A}/LEM-...`)
 - ⬜ Connect `generate_tagging_candidates()` to `tag_tokens()` (needs "candidate order" and "candidate explosion" below)
 - ⬜ Remove replaced code in `tagger.py`: `analyze_yale()`, `_segmented_chain_allowed()`, `infl_from_tagged_form()`, its `CATEGORY_CHANGERS`; drop the arguments `cli.py` no longer needs to pass to `tag_tokens()`
-- ⬜ Update `design.md`
+- ⬜ Update `design.md` (also fix: `has_known_parse` skip logic is not implemented)
+
+### Cleanup found while renaming (separate commits, after the tasks above or as convenient)
+
+- ⬜ Delete `candidate_mining_legacy.py`: it cannot be imported (needs `extract_infl_from_gold` and `split_lem_infl`, which no longer exist) and nothing uses it.
+- ⬜ Move `test_candidate_generator.py` to `scripts/` and rename it. Change `parents[2]` to `parents[1]`. It raises `TypeError` today because it does not pass `allowed_suffixes_by_pos` to `extract_suffix_chains()`.
+- ⬜ `cli.py`: remove the alias `annotation_data = args.annotation_data` in the three `run_*` functions, and replace the three copies of `annotation_dir / f"annotation_{period}c.jsonl"` with `resolve_annotation_path()`.
+- ⬜ `annotation.py`: `load_gold_morph_by_surface(out_path)` is called twice in a row (`token_gold_file`, `token_gold`).
+- ⬜ `extract_suffix_chains()`: no `None` guard for `allowed_suffixes_by_pos`; the broad `except Exception` hides the cause.
+- ⬜ Align leftover names: `adjacent_contexts` and `t_build_adjacent_context` (`cli.py`), `annotated_keys` (`annotation.py`), `annotated_examples` (`bilstm.py`).
 
 ### Open questions
 
@@ -115,7 +118,7 @@ Design decisions and reasons: see `DEVLOG.md` (2026-12-03).
 - **Chinese-character tokens:** fold a run of Chinese characters into one piece? Fate of `label_han()`.
 - **`/UNK` lemmas:** assign POS probabilistically later in the pipeline.
 - **Stage 3:** optional user-supplied rule dictionary (json/txt); consider a gold transition table instead of POS-based allowed sets.
-- **Gold readers:** merge into one `gold.py`? (separate commit, after renaming)
+- **Gold readers:** merge into one `gold.py`? (separate commit)
 
 ### Regression tokens
 
@@ -133,6 +136,7 @@ Branch: `bilstm-disambiguation`
 - ~~Context integration: `sent_type`-aware neighbors, `<SEP>/<BOS>/<EOS>`, window `n`~~
 - ~~`evaluate_model()`~~
 - ⬜ Investigate the accuracy drop after context integration (hypotheses in `DEVLOG.md`; verify status first)
+- ⬜ Rewrite `run_bilstm_demo.py` for the new pipeline (broken by the renames: old keyword names, `annotation_data=`)
 - ⬜ Retrain and re-evaluate once Phase 7 changes the candidates
 - ⬜ Fix `conllu.py` (return inside a for loop; off-by-one ID) before CoNLL-U export is used
 - ⬜ (Future) Remote compute if local training becomes a bottleneck
@@ -172,4 +176,5 @@ Branch: `bilstm-disambiguation`
 - Each phase is designed to be commit-friendly and independently testable.
 - The roadmap prioritizes pipeline clarity and research-driven extensibility over short-term feature additions.
 - `/LEM`-only tagged tokens will eventually require a dedicated relabeling session to attach finer-grained POS information.
+- Function name prefixes: `load_` reads a file, `extract_` builds a dictionary from gold, `generate_` makes all candidates (for BiLSTM), `suggest_` makes few candidates (for humans), `tag_` attaches tags, `build_` makes training material, `is_` returns bool.
 - Documents: `DEVLOG.md` records only work actually done and decisions with reasons; plans and open questions live here; `design.md` describes only what is implemented.
