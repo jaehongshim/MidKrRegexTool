@@ -14,8 +14,8 @@ from midkrregextool.annotation import (
     annotate,
     annotation_priority,
     build_adjacent_contexts,
-    load_infl_decomp_from_annotation,
-    load_pos_to_allowed_morphemes_inventory_from_annotation,
+    extract_allowed_suffixes_by_pos,
+    extract_suffix_chains,
     prompt_with_default,
 )
 from midkrregextool.model import Token
@@ -31,8 +31,8 @@ from midkrregextool.report import maybe_save_hits, report_hits
 from midkrregextool.search import search_tokens
 from midkrregextool.tagger import (
     default_annotation_dir,
+    extract_lemma_lexicon,
     load_bilstm_artifacts,
-    load_lemma_lexicon,
     tag_tokens,
 )
 from midkrregextool.yale import attach_yale
@@ -629,7 +629,7 @@ def run_annotation(args: CLIArgs) -> None:
             ).strip()
             period = convert_to_century(raw)
 
-    lemma_lexicon = load_lemma_lexicon(period, annotation_dir=annotation_dir)
+    lemma_lexicon = extract_lemma_lexicon(period, annotation_dir=annotation_dir)
 
     # ######### Debugging
     # test = ["nay", "mwos"]
@@ -680,12 +680,10 @@ def run_annotation(args: CLIArgs) -> None:
     allowed_suffixes_by_pos: dict[str, set[str]] = {}
 
     if annotation_dir is not None:
-        allowed_suffixes_by_pos = (
-            load_pos_to_allowed_morphemes_inventory_from_annotation(
-                annotation_dir, period
-            )
+        allowed_suffixes_by_pos = extract_allowed_suffixes_by_pos(
+            annotation_dir, period
         )
-        suffix_chains = load_infl_decomp_from_annotation(
+        suffix_chains = extract_suffix_chains(
             annotation_dir / f"annotation_{period}c.jsonl",
             allowed_suffixes_by_pos=allowed_suffixes_by_pos,
         )
@@ -874,7 +872,7 @@ def run_search(args: CLIArgs) -> None:
 
     # Search loop
 
-    lemma_lexicon = load_lemma_lexicon(period, annotation_dir=annotation_dir)
+    lemma_lexicon = extract_lemma_lexicon(period, annotation_dir=annotation_dir)
     model, vocab = load_bilstm_artifacts(model_parameter=model_parameter)
 
     within_result_search = "n"
@@ -890,7 +888,7 @@ def run_search(args: CLIArgs) -> None:
                 args.path, period, sort=sort, document_type=document_type
             )
             last_period = period
-            lemma_lexicon = load_lemma_lexicon(period, annotation_dir=annotation_dir)
+            lemma_lexicon = extract_lemma_lexicon(period, annotation_dir=annotation_dir)
             model, vocab = load_bilstm_artifacts(model_parameter=model_parameter)
 
             if not files:
@@ -906,13 +904,11 @@ def run_search(args: CLIArgs) -> None:
             allowed_suffixes_by_pos: dict[str, set[str]] = {}
 
             if annotation_dir is not None:
-                suffix_chains = load_infl_decomp_from_annotation(
+                suffix_chains = extract_suffix_chains(
                     annotation_dir / f"annotation_{period}c.jsonl"
                 )
-                allowed_suffixes_by_pos = (
-                    load_pos_to_allowed_morphemes_inventory_from_annotation(
-                        annotation_dir, period
-                    )
+                allowed_suffixes_by_pos = extract_allowed_suffixes_by_pos(
+                    annotation_dir, period
                 )
 
             for file_path in files:
@@ -1090,20 +1086,18 @@ def run_print_corpus(args: CLIArgs) -> None:
 
     # Print loop
 
-    lemma_lexicon = load_lemma_lexicon(period, annotation_dir=annotation_dir)
+    lemma_lexicon = extract_lemma_lexicon(period, annotation_dir=annotation_dir)
     model, vocab = load_bilstm_artifacts(model_parameter=model_parameter)
 
     suffix_chains = None
     allowed_suffixes_by_pos: dict[str, set[str]] = {}
 
     if annotation_dir is not None:
-        suffix_chains = load_infl_decomp_from_annotation(
+        suffix_chains = extract_suffix_chains(
             annotation_dir / f"annotation_{period}c.jsonl"
         )
-        allowed_suffixes_by_pos = (
-            load_pos_to_allowed_morphemes_inventory_from_annotation(
-                annotation_dir, period
-            )
+        allowed_suffixes_by_pos = extract_allowed_suffixes_by_pos(
+            annotation_dir, period
         )
 
     for file_path in files:

@@ -522,7 +522,7 @@ def annotate(
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / f"annotation_{period_tag}.jsonl"
 
-    suffix_chains = load_infl_decomp_from_annotation(
+    suffix_chains = extract_suffix_chains(
         out_path, allowed_suffixes_by_pos=allowed_suffixes_by_pos
     )
 
@@ -919,7 +919,7 @@ def load_annotated_keys(annotation_path: Path) -> set[tuple[str, int]]:
     return annotated_keys
 
 
-def identify_pos(gold: str) -> str:
+def extract_lemma_pos(gold: str) -> str:
 
     current_gold = gold
 
@@ -963,7 +963,7 @@ def identify_pos(gold: str) -> str:
     return pos
 
 
-def load_infl_decomp_from_annotation(
+def extract_suffix_chains(
     annotation_path: Path,
     *,
     allowed_suffixes_by_pos: dict[str, set[str]] | None = None,
@@ -990,7 +990,7 @@ def load_infl_decomp_from_annotation(
                     if "/LEM-" not in gm:
                         continue
 
-                    pos = identify_pos(gm)
+                    pos = extract_lemma_pos(gm)
 
                     segmented = gm.split("/LEM-", 1)[1].strip()
                     parts = segmented.split("-")
@@ -1025,12 +1025,12 @@ def load_infl_decomp_from_annotation(
     return d
 
 
-def load_pos_to_allowed_morphemes_inventory_from_annotation(
+def extract_allowed_suffixes_by_pos(
     annotation_dir: Path, period: int | str | None = None
 ) -> dict[str, set[str]]:
     allowed_suffixes_by_pos: dict[str, set[str]] = {}
 
-    def _add_from_gold_morph(m: str) -> None:
+    def _add_allowed_suffixes(m: str) -> None:
         """
         골드 파일로부터 추출한 활용/곡용 어미 전체 목록에 대해 각 어미가 후행할 수 있는 어휘 부류 정보를 담은 사전을 돌려주는 함수
         Input: "nulk/A/LEM-no/PRS-ni/AOR-la/DECL"
@@ -1052,7 +1052,7 @@ def load_pos_to_allowed_morphemes_inventory_from_annotation(
         #   → left  = "nulk/A", "naawona/V/KE", ...,
         #   → right = "no/PRS-ni/AOR-la/DECL"
 
-        state = identify_pos(m)
+        state = extract_lemma_pos(m)
 
         parts = right.split("-")
 
@@ -1098,7 +1098,7 @@ def load_pos_to_allowed_morphemes_inventory_from_annotation(
                 for k in ("gold_morph", "gold_morph_a", "gold_morph_b"):
                     m = obj.get(k)
                     if m:
-                        _add_from_gold_morph(m)
+                        _add_allowed_suffixes(m)
     except (OSError, json.JSONDecodeError):
         return allowed_suffixes_by_pos
 

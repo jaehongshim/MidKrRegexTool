@@ -4,10 +4,10 @@ from pathlib import Path
 
 from midkrregextool.annotation import (
     candidate_generator,
-    load_infl_decomp_from_annotation,
+    extract_suffix_chains,
 )
 from midkrregextool.model import Token
-from midkrregextool.tagger import load_lemma_lexicon
+from midkrregextool.tagger import extract_lemma_lexicon
 
 
 def make_token(
@@ -108,8 +108,8 @@ def run_tests():
     repo_root = Path(__file__).resolve().parents[2]
     annotation_dir = repo_root / "data" / "annotation"
 
-    lemma_lexicon = load_lemma_lexicon(period, annotation_dir=annotation_dir)
-    suffix_chains = load_infl_decomp_from_annotation(
+    lemma_lexicon = extract_lemma_lexicon(period, annotation_dir=annotation_dir)
+    suffix_chains = extract_suffix_chains(
         annotation_dir / f"annotation_{period}c.jsonl"
     )
 

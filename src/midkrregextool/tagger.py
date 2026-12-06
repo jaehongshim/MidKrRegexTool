@@ -44,7 +44,7 @@ def _period_tag(period: int | str | None) -> str | None:
     return p if p.endswith("c") else f"{p}c"
 
 
-def load_lemma_lexicon(
+def extract_lemma_lexicon(
     period: int | str | None = None, *, annotation_dir: Path
 ) -> dict[str, set[str]]:
 
@@ -82,7 +82,7 @@ def load_lemma_lexicon(
 
         return (lem, pos)
 
-    def _add_from_gold_morph(m: str) -> None:
+    def _add_lemma_entry(m: str) -> None:
         """
         Expected input: (LEMMA)/(POS)/LEM or (LEMMA)/(POS)/LEM-(SUFFIXES)
         Fallback: (Lemma)/LEM or (LEMMA)/LEM-(SUFFIXES)
@@ -112,7 +112,7 @@ def load_lemma_lexicon(
                     for k in ("gold_morph", "gold_morph_a", "gold_morph_b"):
                         m = obj.get(k)
                         if m:
-                            _add_from_gold_morph(m)
+                            _add_lemma_entry(m)
         except (OSError, json.JSONDecodeError):
             return lex
 
