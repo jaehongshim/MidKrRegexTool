@@ -28,7 +28,7 @@ def prompt_with_default(message: str, default: str) -> str:
     return prompt(message, default=default)
 
 
-def candidate_generator(
+def suggest_annotation_candidates(
     token: Token,
     period,
     *,
@@ -164,7 +164,7 @@ def candidate_generator(
     return list(dict.fromkeys(candidates))
 
 
-def format_candidate(token: Token, candidates: list[str] | None = None) -> None:
+def print_candidates(token: Token, candidates: list[str] | None = None) -> None:
     print(
         f"[annotation] {token.source_id} [{token.path}]\n\t[Token]\t\t{token.unicode_form}\n\t[LANGUAGE]\t{token.lang}\n\t[CONTEXT]\t{token.context}"
     )
@@ -183,7 +183,7 @@ def _prompt_gold(
 ) -> tuple[str | None, bool]:
     # Returns (gold_morph, quit_annotation)
 
-    format_candidate(token, candidates)
+    print_candidates(token, candidates)
 
     def _segmentation(unicode_form: str, yale: str) -> list[str]:
         """각 토큰의 unicode_form과 yale attribute를 받아 사용자료부터 띄어쓰기 된 형태를 받은 후 띄어쓰기로 구별된 각 부분을 원소로 하는 리스트로 돌려주는 함수"""
@@ -292,7 +292,7 @@ def _prompt_gold(
         print("[ERROR] Invalid input.")
 
 
-def has_known_parse(
+def is_covered_by_gold(
     yale: str,
     lemma_lexicon: dict[str, str],
     suffix_chains: dict[str, list[str]],
@@ -310,7 +310,7 @@ def has_known_parse(
     return False
 
 
-def annotation_priority(
+def annotation_sort_key(
     token: Token,
     *,
     lemma_lexicon: dict[str, str],
@@ -344,7 +344,7 @@ def annotation_priority(
     return (3, yale)
 
 
-def apply_session_gold(
+def promote_session_gold(
     candidates: list[str], yale: str, session_gold: dict[str, str]
 ) -> list[str]:
     """
@@ -372,7 +372,7 @@ def _print_progress(done: int, total: int, *, label: str = "targets") -> None:
     )
 
 
-def build_adjacent_contexts(
+def build_source_contexts(
     tokens: list[Token] | list[tuple[Token, Token]],
     context_by_sent_type: dict[str:dict] | None = None,
     sent_type_by_source_id: dict[str, str] | None = None,
@@ -490,7 +490,7 @@ def build_adjacent_contexts(
     return adjacent_contexts
 
 
-def get_adjacent_contexts(
+def get_source_contexts(
     source_id: str, adjacent_contexts: dict[str:(str, str, str, str)]
 ) -> {str, str, str}:
 
@@ -556,7 +556,7 @@ def annotate(
             # Dedup by (source_id, token_index): the same surface form can
             # have a different gold analysis depending on context, so
             # surface-form-only dedup is not appropriate here.
-            annotated_keys = load_annotated_keys(out_path)
+            annotated_keys = load_annotated_positions(out_path)
 
             # Progress baseline includes tokens already annotated in prior
             # sessions, so a resumed session starts mid-way (e.g. 20/100)
@@ -579,7 +579,7 @@ def annotate(
                     # Guard clause
                     gold_morph: str | None = None
 
-                    prev_context, current_context, next_context = get_adjacent_contexts(
+                    prev_context, current_context, next_context = get_source_contexts(
                         token.source_id, adjacent_contexts
                     )
 
@@ -599,7 +599,7 @@ def annotate(
                     if cache_key in candidate_cache:
                         candidates = candidate_cache[cache_key]
                     else:
-                        candidates = candidate_generator(
+                        candidates = suggest_annotation_candidates(
                             token,
                             period,
                             token_lookup=token_lookup,
@@ -609,7 +609,7 @@ def annotate(
                         )
                         candidate_cache[cache_key] = candidates
 
-                    candidates = apply_session_gold(candidates, yale, session_gold)
+                    candidates = promote_session_gold(candidates, yale, session_gold)
 
                     _print_progress(annotated_so_far, total_targets, label="tokens")
 
@@ -668,8 +668,8 @@ def annotate(
 
             # Load token gold list (surface-form keyed; only used by bigram
             # annotation, which is unaffected by the chunk/context rework).
-            token_gold_file = load_token_gold_morph(out_path)
-            token_gold = load_token_gold_morph(out_path)
+            token_gold_file = load_gold_morph_by_surface(out_path)
+            token_gold = load_gold_morph_by_surface(out_path)
 
             # Progress baseline includes bigrams already annotated in prior
             # sessions, so a resumed session starts mid-way instead of
@@ -740,7 +740,7 @@ def annotate(
                         if cache_key in candidate_cache:
                             candidates = candidate_cache[cache_key]
                         else:
-                            candidates = candidate_generator(
+                            candidates = suggest_annotation_candidates(
                                 token,
                                 period,
                                 token_lookup=token_lookup,
@@ -750,7 +750,9 @@ def annotate(
                             )
                             candidate_cache[cache_key] = candidates
 
-                        candidates = apply_session_gold(candidates, yale, session_gold)
+                        candidates = promote_session_gold(
+                            candidates, yale, session_gold
+                        )
 
                         gold_morph, quit_annotation = _prompt_gold(token, candidates)
 
@@ -818,7 +820,7 @@ def annotate(
     print(f"[INFO] annotation data saved to {out_path}")
 
 
-def load_token_gold_morph(annotation_path: Path) -> dict[str, str]:
+def load_gold_morph_by_surface(annotation_path: Path) -> dict[str, str]:
     token_gold_morph: dict[str, str] = {}
 
     if not annotation_path.exists():
@@ -880,7 +882,7 @@ def load_annotated_bigrams(annotation_path: Path) -> set[str]:
     return annotated
 
 
-def load_annotated_keys(annotation_path: Path) -> set[tuple[str, int]]:
+def load_annotated_positions(annotation_path: Path) -> set[tuple[str, int]]:
     """
     Return the set of (source_id, token_index) already labeled in
     `annotation_path`. Used to dedup chunk-based monogram annotation, since the

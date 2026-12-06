@@ -3,8 +3,8 @@
 from pathlib import Path
 
 from midkrregextool.annotation import (
-    candidate_generator,
     extract_suffix_chains,
+    suggest_annotation_candidates,
 )
 from midkrregextool.model import Token
 from midkrregextool.tagger import extract_lemma_lexicon
@@ -116,7 +116,7 @@ def run_tests():
     for case in TEST_CASES:
         token, token_lookup = make_token(case["yale"], case["prev"], case["next"])
 
-        out = candidate_generator(
+        out = suggest_annotation_candidates(
             token,
             period=period,
             token_lookup=token_lookup,

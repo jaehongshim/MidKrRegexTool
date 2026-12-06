@@ -12,8 +12,8 @@ from pathlib import Path  # is_file(), is_dir()
 
 from midkrregextool.annotation import (
     annotate,
-    annotation_priority,
-    build_adjacent_contexts,
+    annotation_sort_key,
+    build_source_contexts,
     extract_allowed_suffixes_by_pos,
     extract_suffix_chains,
     prompt_with_default,
@@ -752,11 +752,11 @@ def run_annotation(args: CLIArgs) -> None:
     sent_type_by_source_id = {token.source_id: token.sent_type for token in all_tokens}
 
     t_build_adjacent_context = time.perf_counter()
-    adjacent_contexts = build_adjacent_contexts(
+    adjacent_contexts = build_source_contexts(
         all_tokens, context_by_sent_type, sent_type_by_source_id
     )
     print(
-        f"[TIMING] build_adjacent_contexts {file_path.name}: {time.perf_counter() - t_build_adjacent_context:.3f}s"
+        f"[TIMING] build_source_contexts {file_path.name}: {time.perf_counter() - t_build_adjacent_context:.3f}s"
     )
 
     # Coverage measurement
@@ -805,7 +805,7 @@ def run_annotation(args: CLIArgs) -> None:
 
     t_sort = time.perf_counter()
     if pattern and is_bigram:
-        # annotation_priority() operates on a single Token, not a (Token, Token)
+        # annotation_sort_key() operates on a single Token, not a (Token, Token)
         # bigram pair, so bigram order is left as annotate() finds it.
         pass
     else:
@@ -815,7 +815,7 @@ def run_annotation(args: CLIArgs) -> None:
             annotate_targets,
             key=lambda chunk: min(
                 (
-                    annotation_priority(
+                    annotation_sort_key(
                         tok, lemma_lexicon=lemma_lexicon, known_rests=known_rests
                     )
                     for tok in chunk
