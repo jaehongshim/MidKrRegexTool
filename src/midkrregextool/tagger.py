@@ -119,6 +119,27 @@ def extract_lemma_lexicon(
     return lex
 
 
+def extract_suffix_lexicon(
+    allowed_suffixes_by_pos: dict[str, set[str]],
+) -> dict[str, set[str]]:
+    """
+    품사별 허용 접미사 조각을 표면형 기준 사전으로 다시 묶음.
+    {"V": {"nwo/PRS/WO", "ni/CONN", ... }, "N": {"ni/ASS", ... }} -> "{"nwo": {"nwo/PRS/WO"}, "ni": {"ni/CONN", "ni/ASS"}, ...}
+    """
+    suffix_lexicon: dict[str, set[str]] = {}
+
+    for tagged_suffixes in allowed_suffixes_by_pos.values():
+        for tagged_suffix in tagged_suffixes:
+            if "/" not in tagged_suffix:
+                raise ValueError(
+                    f"[GOLD ERROR] suffix piece without tag: {tagged_suffix!r}"
+                )
+            surface = tagged_suffix.split("/", 1)[0]
+            suffix_lexicon.setdefault(surface, set()).add(tagged_suffix)
+
+    return suffix_lexicon
+
+
 def contains_han(s: str) -> bool:
 
     for ch in s:
