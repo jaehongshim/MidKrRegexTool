@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
+from itertools import product
 from pathlib import Path
 
 import torch
@@ -14,6 +15,7 @@ from .bilstm import (
     get_adjacent_words,
     predict_best_candidate,
 )
+from .candidate_segmentation import generate_segmentations
 from .model import Token
 
 CATEGORY_CHANGERS = {"NMLZ": "N", "COP": "COP"}
@@ -138,6 +140,50 @@ def extract_suffix_lexicon(
             suffix_lexicon.setdefault(surface, set()).add(tagged_suffix)
 
     return suffix_lexicon
+
+
+def tag_segmentation(
+    segmentation: tuple[str, ...],
+    lemma_lexicon: dict[str, set[str]],
+    suffix_lexicon: dict[str, set[str]],
+) -> list[str]:
+    """
+    1단계 파싱이 만든 분절 하나에 골드의 태그를 붙인다 (2단계 파싱).
+    첫 조각은 렘마 자리라서 골드에 없어도 통과하고, 없으면 /UNK로 둔다.
+    나머지 조각은 모두 골드 접미사여야 하고, 하나라도 없으면 [] 이다.
+
+    예시 입력: ᄆᆡᇰᄀᆞ노니 moyngkonwoni
+        ("moyngko", "nwo", "ni")
+        -> ["moyngko/V/LEM-nwo/PRS/WO-ni/CONN", "moyngko/V/LEM-nwo/PRS/WO-ni/ASS"]
+    """
+    first, *rest = segmentation
+
+    lemma_options = sorted(lemma_lexicon.get(first) or {f"{first}/UNK"})
+
+    suffix_options = []
+    for piece in rest:
+        tags = suffix_lexicon.get(piece)
+        if not tags:
+            return []
+        suffix_options.append(sorted(tags))
+
+    candidates = []
+    for lemma in lemma_options:
+        for suffixes in product(*suffix_options):
+            candidates.append("-".join([f"{lemma}/LEM", *suffixes]))
+    return candidates
+
+
+def generate_tagging_candidates(
+    yale: str,
+    lemma_lexicon: dict[str, set[str]],
+    suffix_lexicon: dict[str, set[str]],
+) -> list[str]:
+    """한 토큰의 가능한 분석 후보를 모두 만든다 (1단계 + 2단계 파싱)"""
+    candidates = []
+    for segmentation in generate_segmentations(yale):
+        candidates.extend(tag_segmentation(segmentation, lemma_lexicon, suffix_lexicon))
+    return candidates
 
 
 def contains_han(s: str) -> bool:
@@ -292,7 +338,7 @@ def load_bilstm_model_and_vocab(
             f"[INFO] BiLSTM 모델/vocab 로딩 성공:\n\tmodel_parameter: {model_parameter}\n\t{model_path}\n\t{vocab_path}"
         )
         return model, vocab
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         input(f"[WARN] BiLSTM 모델/vocab 로딩 실패: {e}. 규칙 기반으로 대체합니다.")
         return None, None
 
