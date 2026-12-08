@@ -1298,6 +1298,10 @@ BiLSTM 모델에 맥락 정보를 추가하자.
 **`except Exception` 좁히기** (`0a5bac6`)
 - `load_bilstm_model_and_vocab()`이 파일이나 모델이 잘못된 경우의 예외(`OSError`, `ValueError`, `RuntimeError`, `EOFError`, `pickle.UnpicklingError`)만 잡도록 고침. `model.eval()`과 성공 안내는 `try` 밖으로 옮김. 코드의 버그가 "로딩 실패"로 숨지 않음
 
+**검색·출력 모드의 `TypeError` 수정** (`6e0ccb2`)
+- `--pattern`으로 검색하거나 `--print-corpus`를 실행하면 `extract_suffix_chains()`에서 `TypeError: 'NoneType' object is not subscriptable`로 멈췄음. 두 모드가 `allowed_suffixes_by_pos`를 넘기지 않고 불렀기 때문이고, 이름 변경 전부터 있던 문제임. 어노테이션 모드는 이미 넘기고 있었음
+- 고친 뒤 `HXRW2320000612.xml`에서 호환 한자 `[\uF900-\uFAFF]`를 검색하면 21건이 나옴. 코퍼스의 `token.yale`과 골드의 `gold_morph`가 같은 한자 코드를 쓴다는 확인이기도 함 (`降服ho/V.CH` 등)
+
 **문서**
 - `roadmap.md`를 단계마다 `Done:` 요약과 열린 항목만 두는 모양으로 바꿈 (`dd146e6`)
 

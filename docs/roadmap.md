@@ -82,58 +82,38 @@ Token.yale
 Annotation mode keeps its own constrained candidates for human annotators.
 Design decisions and reasons: see `DEVLOG.md` (2026-12-03).
 
-Done: gold fix of 8 entries lacking `/LEM` (`f65233d`); Stage 1, `candidate_segmentation.py` (`032ee1b`); renaming for clarity (`b9bc8fc`, `588270d`, `919ffea`, `31ed06c`, `0ba50d6`); `extract_suffix_lexicon` (`25a3572`); Stage 2, `tag_segmentation` and `generate_tagging_candidates` (`3661ae1`); narrowed the broad `except` in `load_bilstm_model_and_vocab()` (`0a5bac6`). Check scripts are in `scripts/`.
+Done: gold fix, Stage 1 (segmentation), renaming for clarity, suffix dictionary, Stage 2 (gold piece matching), and two fixes (`except` in `load_bilstm_model_and_vocab()`, `TypeError` in search and print modes). Commit hashes are in the full list at the bottom; check scripts are in `scripts/`.
 
 ### Tasks (one item = one commit)
 
 - ⬜ Annotation mode: for unknown lemmas, show the inferred POS set in one line (e.g. `moyngko/{V|A}/LEM-...`)
-- ⬜ Hand over to Sangah Lee (next meeting: 12-14 or 12-17): a short manual, and a function that takes a Yale token and returns the candidate list. `generate_tagging_candidates()` also needs the two dictionaries, so a thin function that loads them once and reuses them is needed. Questions for her are listed under "To discuss with Sangah Lee" below.
-- ⬜ Generate candidates in priority order (known lemmas first, then `/UNK`) and stop at a cap, instead of building every candidate and filtering. Cap value: ask Sangah Lee.
-- ⬜ Fix the Chinese-character code mismatch (bug). The corpus token gives the unified ideograph (`降`, U+964D) after conversion, while `gold_morph` stores the compatibility ideograph (U+FA09). They look the same, so `降服ᄒᆡ오샤` does not find `降服ho/V.CH` in the dictionary. 19 gold tokens are affected. Keep the input text unchanged (no normalization policy) and unify only the key used to build and query the dictionaries.
-- ⬜ Decide whether a lemma that is in the dictionary with another POS also gets a `/UNK` candidate. Example: gold `ney/PRON.2SG/LEM`, but the dictionary has only `ney/PRON.2SG.GEN`, so the gold analysis is never produced. It enlarges the candidate set.
-- ⬜ Write a script that measures, on unseen documents (split by `source_id`), how often the gold analysis is among the candidates and how many candidates a token gets, so that the changes above can be compared.
-- ⬜ Connect `generate_tagging_candidates()` to `tag_tokens()` (needs "candidate order" and "candidate explosion" below)
-- ⬜ Remove replaced code in `tagger.py`: `analyze_yale()`, `_segmented_chain_allowed()`, `infl_from_tagged_form()`, its `CATEGORY_CHANGERS`; drop the arguments `cli.py` no longer needs to pass to `tag_tokens()`
-- ⬜ Update `design.md` (also fix: `has_known_parse` skip logic is not implemented)
+- ⬜ Hand over to Sangah Lee (next meeting: 12-14 or 12-17): a short manual and a function that takes a Yale token and returns the candidate list. `generate_tagging_candidates()` also needs the two dictionaries, so a thin function that loads them once and reuses them is needed. 
+- ⬜ Generate candidates in priority order (known lemmas first, then `/UNK`) and stop at a cap, instead of building every candidate and filtering. 
+- ⬜ Write a script that measures, on unseen documents (split by `source_id`), how often the gold analysis is among the candidates and how many candidates a token gets. Start from corpus tokens (`parse_file` → `attach_yale`), not from the `token` field of the gold file (it is NFC-normalized, so its Chinese characters differ from `token.yale`).
+- ⬜ Connect `generate_tagging_candidates()` to `tag_tokens()` (after the cap value and order are settled)
+- ⬜ Remove replaced code in `tagger.py`: `analyze_yale()`, `_segmented_chain_allowed()`, `infl_from_tagged_form()`, its `CATEGORY_CHANGERS`; drop the arguments `cli.py` no longer needs to pass to `tag_tokens()`. This also removes the set-literal text such as `{'一切/N.CH'}/LEM` that `analyze_yale()` currently puts into `tagged_form`.
+- ⬜ Update `design.md` (also fix: the skip logic of `is_covered_by_gold()`, formerly `has_known_parse`, is not implemented)
 
-### Cleanup found while renaming (separate commits, after the tasks above or as convenient)
+### Cleanup (small, any time)
 
-- ⬜ Delete `candidate_mining_legacy.py`: it cannot be imported (needs `extract_infl_from_gold` and `split_lem_infl`, which no longer exist) and nothing uses it.
-- ⬜ Move `test_candidate_generator.py` to `scripts/` and rename it. Change `parents[2]` to `parents[1]`. It raises `TypeError` today because it does not pass `allowed_suffixes_by_pos` to `extract_suffix_chains()`.
-- ⬜ `cli.py`: remove the alias `annotation_data = args.annotation_data` in the three `run_*` functions, and replace the three copies of `annotation_dir / f"annotation_{period}c.jsonl"` with `resolve_annotation_path()`.
-- ⬜ `annotation.py`: `load_gold_morph_by_surface(out_path)` is called twice in a row (`token_gold_file`, `token_gold`).
-- ⬜ `extract_suffix_chains()`: no `None` guard for `allowed_suffixes_by_pos`; the broad `except Exception` hides the cause.
-- ⬜ `extract_lemma_lexicon()`: `except (OSError, json.JSONDecodeError)` quietly returns the partly built dictionary. Keep that only for a missing file (a new period starts with an empty dictionary) and raise `[GOLD ERROR]` for JSON errors.
-- ⬜ `tagger.py` imports `torch` at module top, so every run that imports the package waits for it (about 20 s of a 21 s check script on 2026-12-07). Import it only where the BiLSTM is used.
-- ⬜ Align leftover names: `adjacent_contexts` and `t_build_adjacent_context` (`cli.py`), `annotated_keys` (`annotation.py`), `annotated_examples` (`bilstm.py`).
+- Dead code: delete `candidate_mining_legacy.py` (cannot be imported, unused) and `is_covered_by_gold()` (no caller).
+- Move `test_candidate_generator.py` to `scripts/` (`parents[1]`; pass `allowed_suffixes_by_pos`, now a `TypeError`).
+- `cli.py`: drop the `annotation_data = args.annotation_data` alias; use `resolve_annotation_path()` for the three copies of the path. `annotation.py`: `load_gold_morph_by_surface()` is called twice in a row. Leftover names: `adjacent_contexts`, `annotated_keys`, `annotated_examples`.
+- Errors: `extract_suffix_chains()` lacks a `None` guard and has a broad `except`; `extract_lemma_lexicon()` quietly returns a partial dictionary on JSON errors (keep that only for a missing file).
+- Speed and warnings: import `torch` only where the BiLSTM is used (about 20 s per run); `torch.load(..., weights_only=True)`.
 
 ### Open questions
 
-- **Candidate order:** proposed: candidates with a known lemma first, then `/UNK` ones (confirm with Sangah Lee). Within a group the order is still Stage 1's, so what `tagged_candidates[0]` (fallback when no model is loaded) means is not fully settled. Whether it is still the neighbor context at inference depends on the BiLSTM input question in Phase 8.
-- **Candidate explosion:** order candidates with known lemmas first, then `/UNK`, and stop generating at a loose cap (value decided with Sangah Lee). Measured on unseen documents (tokens up to 14 characters): known-lemma candidates have a median of 4 and a maximum of about 300,000 per token; `/UNK` candidates a median of 12 and a maximum of about 60,000. Stage 1 itself is 2^(n-1), so generating in order and stopping early is also needed.
 - **Chinese-character tokens:** fold a run of Chinese characters into one piece? Fate of `label_han()`.
-- **`/UNK` lemmas:** assign POS probabilistically later in the pipeline.
+- **`/UNK` lemmas:** assign POS probabilistically later in the pipeline. Also decide whether a lemma that is in the dictionary with another POS gets a `/UNK` candidate too (gold `ney/PRON.2SG/LEM`, but the dictionary has only `ney/PRON.2SG.GEN`, so the gold analysis is never produced); it enlarges the candidate set.
 - **Stage 3 (12-07 meeting):** morphophonological variants are postponed; rules for forms that do not change are written at the tag level, possibly accepting only chains attested in the training data (a gold transition table instead of POS-based allowed sets). Optional user-supplied rule dictionary (json/txt) is still open.
 - **Gold readers:** merge into one `gold.py`? (separate commit)
 
-### To discuss with Sangah Lee (next meeting: 12-14 or 12-17)
 
-Handover of the candidate generator (the BiLSTM architecture itself is hers):
-
-1. How many candidates per token can the model take? (the cap value)
-2. Candidate order: known lemmas first, then `/UNK` (confirm).
-3. Training: what to do with tokens whose gold analysis is not among the candidates (skip, or add the gold)?
-4. How should `/UNK` (unknown lemma POS) be represented in the model input?
-
-Two new parameters for the BiLSTM input (decided 12-07):
-
-- line boundary (True/False): whether context may come from other lines of the corpus.
-- context size (int): how many tokens before and after the target.
 
 ### Regression tokens
 
-Rerun now that Stage 2 works (the script takes Yale input): `盛hi`, `降服ᄒᆞ려뇨`, `아라`, `몯`, `nawos`, `恭敬hwon`, `네`, `가`, `나`.
-(Old problems are recorded in `DEVLOG.md`, 2026-10-26 and 2026-12-02.)
+Rerun now that Stage 2 works (the script takes Yale input; old problems are in `DEVLOG.md`, 2026-10-26 and 2026-12-02): `盛hi`, `降服ᄒᆞ려뇨`, `아라`, `몯`, `nawos`, `恭敬hwon`, `네`, `가`, `나`.
 
 ---
 
@@ -211,6 +191,7 @@ Done: BiLSTM re-ranking with `tagged_candidates[0]` as fallback, two-pass `tag_t
 - ~~`extract_suffix_lexicon`: derive the suffix-piece dictionary from `allowed_suffixes_by_pos`~~ (`25a3572`, `scripts/check_suffix_lexicon.py`)
 - ~~Stage 2: `tag_segmentation` and `generate_tagging_candidates` (Stage 1 + Stage 2; unseen lemma → `/UNK`)~~ (`3661ae1`, `scripts/check_tagging_candidates.py`)
 - ~~Narrow the broad `except Exception` in `load_bilstm_model_and_vocab()`~~ (`0a5bac6`)
+- ~~Search and print modes: pass `allowed_suffixes_by_pos` to `extract_suffix_chains()` (was `TypeError`)~~ (`6e0ccb2`)
 
 ### Phase 8
 - ~~Rule-based candidates re-ranked by BiLSTM; `tagged_candidates[0]` as fallback~~
