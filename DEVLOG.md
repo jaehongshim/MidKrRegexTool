@@ -1236,3 +1236,72 @@ BiLSTM 모델에 맥락 정보를 추가하자.
     - 골드로 표면형 171개, 태그된 조각 230개. 예: `ni` → `{ni/ASS, ni/CONN}`, `i`는 태그 6가지
     - 점검 스크립트 `scripts/check_suffix_lexicon.py`
 - 점검 스크립트 실행 시간 약 21초 중 `import torch`가 약 20초이고, 새 함수는 0.000초, 골드 읽기는 0.03초임을 확인
+
+## 2026-12-04
+
+### 오늘 한 일
+
+- `annotation_15c.jsonl`에서 `/LEM` 표지가 빠진 8줄을 고침 (`f65233d`)
+    - 예: `귀와` `kwi/COM-wa/COM` → `kwi/N/LEM-wa/COM`, `나도` `na/PRON.1SG-two/POST` → `na/PRON.1SG/LEM-two/POST`, `엇던` `esten/WH` → `esten/WH/LEM`
+- 이름 변경 1/5: `annotation_data` → `annotation_dir`, `annotation_file` → `annotation_path`, `_resolve_annotation_data` → `resolve_annotation_path` (`b9bc8fc`). CLI 플래그 `--annotation-data`는 그대로
+- 이름 변경 중 `test_candidate_generator.py`가 패키지 안에 있는 것을 발견
+
+### 결정 사항
+
+- `忽然히`는 활용형을 분리하지 않는 비분절 분석으로 적음: `忽然hi/V.CH/ADVZ/LEM`
+- 파손 글자가 있는 `□□`, `버서□`는 건너뜀 처리하지 않고 `/UNK/LEM` 정답으로 남김: `□□/UNK/LEM`, `pese□/UNK/LEM`
+
+## 2026-12-06
+
+### 오늘 한 일
+
+- 이름 변경 2/5~4/5 (동작 변경 없음)
+    - 사전 변수: `lexicon` → `lemma_lexicon`, `infl_decomp` → `suffix_chains`, `pos_to_allowed_morphemes` → `allowed_suffixes_by_pos` (`588270d`)
+    - 골드 읽기 함수: `load_lemma_lexicon` → `extract_lemma_lexicon` 등 (`919ffea`)
+    - 어노테이션 함수: `candidate_generator` → `suggest_annotation_candidates`, `has_known_parse` → `is_covered_by_gold` 등 (`31ed06c`)
+- 어노테이션 모드를 실제로 시작해 후보가 정상으로 뜨는 것을 확인함 (`ᄀᆞ초` → `koch/V/LEM-wo/ADVZ` 등)
+
+### 이름 변경 중 발견한 문제 (아직 고치지 않음, `roadmap.md`에 정리)
+
+- `candidate_mining_legacy.py`는 존재하지 않는 함수(`extract_infl_from_gold`, `split_lem_infl`)를 가져와서 import할 수 없고, 어디서도 쓰이지 않음
+- `is_covered_by_gold()`(구 `has_known_parse`)는 호출처가 없음. 로드맵 Phase 4에 완료로 적혀 있던 건너뛰기는 구현되어 있지 않았음
+- `test_candidate_generator.py`는 `allowed_suffixes_by_pos`를 넘기지 않아 `TypeError`. 이름 변경 전부터 있던 문제
+- `run_bilstm_demo.py`는 `tag_tokens()`의 키워드 인자가 어긋나 실행되지 않음 (재작성 예정)
+
+## 2026-12-07
+
+### 12월 7일 회의 결과
+
+- BiLSTM 입력은 학습 때 이웃 토큰 n개의 골드 + 해당 토큰의 기계적 후보형들 + 이웃 n개의 골드. 코퍼스 경계를 넘는지는 매개변수로 제어
+- 3단계 파싱(규칙)은 형태음운적 변이는 보류하고 형태가 바뀌지 않는 것만 태그 수준에서 기술하는 방향
+- 이상아에게 넘길 수 있도록 간단한 매뉴얼을 쓰고, 후보 생성 함수는 텍스트를 받아 후보 목록을 돌려주는 형태로 정리. 다음 회의는 12-14 또는 12-17
+
+### 오늘 한 일
+
+- 이름 변경 5/5: `load_bilstm_artifacts` → `load_bilstm_model_and_vocab`, `build_annotated_examples` → `build_training_examples` (`0ba50d6`)
+- `roadmap.md`를 이름 변경 완료와 정리 항목 기준으로 갱신 (`cc62368`)
+- `extract_suffix_lexicon`: `allowed_suffixes_by_pos`에서 접미사 사전을 만듦 (`25a3572`)
+    - 골드로 표면형 171개, 태그된 조각 230개. 예: `ni` → `{ni/ASS, ni/CONN}`, `i`는 태그 6가지
+    - 점검 스크립트 `scripts/check_suffix_lexicon.py`
+- 점검 스크립트 실행 시간 약 21초 중 `import torch`가 약 20초이고, 새 함수는 0.000초, 골드 읽기는 0.03초임을 확인
+
+# 2026-12-08
+
+## 오늘 한 일
+
+**2단계 파싱 구현** (`3661ae1`)
+- `tag_segmentation`, `generate_tagging_candidates`: 한 토큰의 분석 후보를 모두 만듦. 첫 조각(렘마 자리)은 골드에 없어도 통과시키고 `/UNK`로 두며, 나머지 조각은 모두 골드 접미사여야 함
+    - `moyngkonwoni` → 후보 2461개, 목표 `moyngko/V/LEM-nwo/PRS/WO-ni/CONN`이 143번째
+    - 접두사 렘마 `mwothoya` → 28개, `mwot/NEG/PREFIX-ho/V/LEM-ya/CONN`이 5번째
+- 점검 스크립트 `scripts/check_tagging_candidates.py`. 14자를 넘는 토큰은 후보가 너무 많아 거부함
+
+**`except Exception` 좁히기** (`0a5bac6`)
+- `load_bilstm_model_and_vocab()`이 파일이나 모델이 잘못된 경우의 예외(`OSError`, `ValueError`, `RuntimeError`, `EOFError`, `pickle.UnpicklingError`)만 잡도록 고침. `model.eval()`과 성공 안내는 `try` 밖으로 옮김. 코드의 버그가 "로딩 실패"로 숨지 않음
+
+**문서**
+- `roadmap.md`를 단계마다 `Done:` 요약과 열린 항목만 두는 모양으로 바꿈 (`dd146e6`)
+
+## 결정 사항
+
+- **로드맵은 단계마다 `Done:` 요약과 열린 항목만 두고, 완료 항목의 전체 목록은 맨 아래에 접어서 둔다.**
+    - 이유: 취소선 항목이 늘어 열린 항목이 묻힘. 이력은 DEVLOG와 접힌 목록이 맡음
