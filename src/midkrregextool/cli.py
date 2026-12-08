@@ -904,11 +904,12 @@ def run_search(args: CLIArgs) -> None:
             allowed_suffixes_by_pos: dict[str, set[str]] = {}
 
             if annotation_dir is not None:
-                suffix_chains = extract_suffix_chains(
-                    annotation_dir / f"annotation_{period}c.jsonl"
-                )
                 allowed_suffixes_by_pos = extract_allowed_suffixes_by_pos(
                     annotation_dir, period
+                )
+                suffix_chains = extract_suffix_chains(
+                    annotation_dir / f"annotation_{period}c.jsonl",
+                    allowed_suffixes_by_pos=allowed_suffixes_by_pos,
                 )
 
             for file_path in files:
@@ -1093,11 +1094,12 @@ def run_print_corpus(args: CLIArgs) -> None:
     allowed_suffixes_by_pos: dict[str, set[str]] = {}
 
     if annotation_dir is not None:
-        suffix_chains = extract_suffix_chains(
-            annotation_dir / f"annotation_{period}c.jsonl"
-        )
         allowed_suffixes_by_pos = extract_allowed_suffixes_by_pos(
             annotation_dir, period
+        )
+        suffix_chains = extract_suffix_chains(
+            annotation_dir / f"annotation_{period}c.jsonl",
+            allowed_suffixes_by_pos=allowed_suffixes_by_pos,
         )
 
     for file_path in files:
