@@ -32,6 +32,7 @@ from midkrregextool.search import search_tokens
 from midkrregextool.tagger import (
     default_annotation_dir,
     extract_lemma_lexicon,
+    extract_suffix_lexicon,
     load_bilstm_model_and_vocab,
     tag_tokens,
 )
@@ -678,11 +679,13 @@ def run_annotation(args: CLIArgs) -> None:
     # Load
     suffix_chains = None
     allowed_suffixes_by_pos: dict[str, set[str]] = {}
+    suffix_lexicon: dict[str, set[str]] = {}
 
     if annotation_dir is not None:
         allowed_suffixes_by_pos = extract_allowed_suffixes_by_pos(
             annotation_dir, period
         )
+        suffix_lexicon = extract_suffix_lexicon(allowed_suffixes_by_pos)
         suffix_chains = extract_suffix_chains(
             annotation_dir / f"annotation_{period}c.jsonl",
             allowed_suffixes_by_pos=allowed_suffixes_by_pos,
@@ -709,14 +712,15 @@ def run_annotation(args: CLIArgs) -> None:
             exclude_ch,
         )
 
+        # (2026-12-08) BiLSTM 파이프라인이 완성될 때까지 rule-based tagging으로 제약
+
         tokens = tag_tokens(
             tokens,
             lemma_lexicon=lemma_lexicon,
-            suffix_chains=suffix_chains,
-            allowed_suffixes_by_pos=allowed_suffixes_by_pos,
-            model=model,
-            vocab=vocab,
-            model_parameter=model_parameter,
+            suffix_lexicon=suffix_lexicon,
+            # model=model,
+            # vocab=vocab,
+            # model_parameter=model_parameter,
         )
 
         # 각각의 sent_type마다 독립된 처리 가능하도록 sent_type을 key로 하고 해당 token의 오름차순으로 정렬된 source_id 값과 거기에 대응하는 context로 이루어진 dict를 값으로 하는 dict context_by_sent_type
@@ -900,16 +904,11 @@ def run_search(args: CLIArgs) -> None:
 
             all_hits = []
 
-            suffix_chains = None
-            allowed_suffixes_by_pos: dict[str, set[str]] = {}
+            suffix_lexicon: dict[str, set[str]] = {}
 
             if annotation_dir is not None:
-                allowed_suffixes_by_pos = extract_allowed_suffixes_by_pos(
-                    annotation_dir, period
-                )
-                suffix_chains = extract_suffix_chains(
-                    annotation_dir / f"annotation_{period}c.jsonl",
-                    allowed_suffixes_by_pos=allowed_suffixes_by_pos,
+                suffix_lexicon = extract_suffix_lexicon(
+                    extract_allowed_suffixes_by_pos(annotation_dir, period)
                 )
 
             for file_path in files:
@@ -919,14 +918,15 @@ def run_search(args: CLIArgs) -> None:
                     exclude_ch,
                 )
 
+                # (2026-12-08) BiLSTM 파이프라인이 완성될 때까지 rule-based tagging으로 제약
+
                 tokens = tag_tokens(
                     tokens,
                     lemma_lexicon=lemma_lexicon,
-                    suffix_chains=suffix_chains,
-                    allowed_suffixes_by_pos=allowed_suffixes_by_pos,
-                    model=model,
-                    vocab=vocab,
-                    model_parameter=model_parameter,
+                    suffix_lexicon=suffix_lexicon,
+                    # model=model,
+                    # vocab=vocab,
+                    # model_parameter=model_parameter,
                 )
 
                 hits = search_tokens(tokens, pattern, token_repr)
@@ -1090,16 +1090,11 @@ def run_print_corpus(args: CLIArgs) -> None:
     lemma_lexicon = extract_lemma_lexicon(period, annotation_dir=annotation_dir)
     model, vocab = load_bilstm_model_and_vocab(model_parameter=model_parameter)
 
-    suffix_chains = None
-    allowed_suffixes_by_pos: dict[str, set[str]] = {}
+    suffix_lexicon: dict[str, set[str]] = {}
 
     if annotation_dir is not None:
-        allowed_suffixes_by_pos = extract_allowed_suffixes_by_pos(
-            annotation_dir, period
-        )
-        suffix_chains = extract_suffix_chains(
-            annotation_dir / f"annotation_{period}c.jsonl",
-            allowed_suffixes_by_pos=allowed_suffixes_by_pos,
+        suffix_lexicon = extract_suffix_lexicon(
+            extract_allowed_suffixes_by_pos(annotation_dir, period)
         )
 
     for file_path in files:
@@ -1109,14 +1104,15 @@ def run_print_corpus(args: CLIArgs) -> None:
             exclude_ch,
         )
 
+        # (2026-12-08) BiLSTM 파이프라인이 완성될 때까지 rule-based tagging으로 제약
+
         tokens = tag_tokens(
             tokens,
             lemma_lexicon=lemma_lexicon,
-            suffix_chains=suffix_chains,
-            allowed_suffixes_by_pos=allowed_suffixes_by_pos,
-            model=model,
-            vocab=vocab,
-            model_parameter=model_parameter,
+            suffix_lexicon=suffix_lexicon,
+            # model=model,
+            # vocab=vocab,
+            # model_parameter=model_parameter,
         )
 
         for token in tokens:

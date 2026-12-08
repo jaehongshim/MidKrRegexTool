@@ -181,10 +181,12 @@ def generate_tagging_candidates(
     suffix_lexicon: dict[str, set[str]],
 ) -> list[str]:
     """한 토큰의 가능한 분석 후보를 모두 만든다 (1단계 + 2단계 파싱)"""
-    candidates = []
+    known: list[str] = []
+    unknown: list[str] = []
     for segmentation in generate_segmentations(yale):
-        candidates.extend(tag_segmentation(segmentation, lemma_lexicon, suffix_lexicon))
-    return candidates
+        bucket = known if segmentation[0] in lemma_lexicon else unknown
+        bucket.extend(tag_segmentation(segmentation, lemma_lexicon, suffix_lexicon))
+    return known + unknown
 
 
 def contains_han(s: str) -> bool:
@@ -349,8 +351,7 @@ def tag_tokens(
     tokens: list[Token],
     *,
     lemma_lexicon: dict[str, str],
-    suffix_chains: dict[str, str] | None = None,
-    allowed_suffixes_by_pos: dict[str, set[str]] | None = None,
+    suffix_lexicon: dict[str, set[str]],
     model: CandidateScorer | None = None,
     vocab: dict[str, int] | None = None,
     model_parameter: str | None = None,
@@ -358,79 +359,11 @@ def tag_tokens(
 ) -> list[Token]:
     """Enrich tokens with morphological tagging for downstream processing."""
 
-    def _segmented_chain_allowed(analyzed: str, segmented: str) -> bool:
-        left = analyzed.split("/LEM", 1)[0]
-        if "/" not in left:
-            return True
-
-        parts = segmented.split("-")
-        if not parts:
-            return True
-
-        if not allowed_suffixes_by_pos:
-            return True
-
-        state = left.split("/")[-1]
-
-        for part in parts:
-            allowed = allowed_suffixes_by_pos.get(state)
-            if allowed and part not in allowed:
-                return False
-
-            tag = part.split("/")[-1]
-            if tag in CATEGORY_CHANGERS:
-                state = CATEGORY_CHANGERS[tag]
-
-        return True
-
-    for i, token in enumerate(tokens):
-
-        # 초벌 태깅: `token`의 `yale`에 대해 가능한 [LEMMA]/POS/LEM-[SUFFIX]/INFL를 담은 리스트를 돌려주는 부분
-        analyzed_list = analyze_yale(
-            token.yale,
-            lemma_lexicon,
-            suffix_chains,
+    for token in tokens:
+        candidates = generate_tagging_candidates(
+            token.yale, lemma_lexicon, suffix_lexicon
         )
-
-        # 2026년 10월 27일 현재 한자어를 포함한 경우가 아니라면 가능한 형태소 분석형이 골드로부터 추출되지 않는 경우 아예 "NO-TAGGED-FORM"이 리턴됨.
-        if not analyzed_list:
-            token.tagged_candidates = [token.yale + "/" + "NO-TAGGED-FORM"]
-            token.tagged_form = token.tagged_candidates[0]
-            continue
-
-        candidates: list[str] = []
-
-        # 정밀 태깅
-        for analyzed in analyzed_list:
-            if "/INFL" not in analyzed:
-                if analyzed.endswith("/LEM"):
-                    if "/" in analyzed.split("/LEM")[0]:
-                        candidates.append(analyzed)
-                        continue
-                else:
-                    continue
-
-            if suffix_chains is not None:
-                infl = infl_from_tagged_form(analyzed)
-                segmented_list = suffix_chains.get(infl)
-                if not segmented_list:
-                    candidates.append(analyzed)
-                    continue
-
-                filtered_segmented = [
-                    segmented
-                    for segmented in segmented_list
-                    if _segmented_chain_allowed(analyzed, segmented)
-                ]
-                for segmented in filtered_segmented:
-                    candidates.append(
-                        analyzed.split("/LEM", 1)[0] + "/LEM-" + segmented
-                    )
-
-        if not candidates:
-            token.tagged_candidates = [token.yale + "/NO-TAGGED-FORM"]
-        else:
-            token.tagged_candidates = list(dict.fromkeys(candidates))
+        token.tagged_candidates = candidates or [f"{token.yale}/NO-TAGGED_FORM"]
 
     pending_token_idx = []
 
@@ -439,7 +372,9 @@ def tag_tokens(
             (
                 left_context,
                 right_context,
-            ) = get_adjacent_words(tokens, i, n)
+            ) = get_adjacent_words(
+                tokens, i, n
+            )  # 이 컨텍스트를 계속 쓸지 논의 필요함.
             token.tagged_form = predict_best_candidate(
                 token.tagged_candidates,
                 vocab,
