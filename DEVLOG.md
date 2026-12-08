@@ -1,29 +1,29 @@
-# DEVLOG - MidKrRegexTool
+<!-- DEVLOG - MidKrRegexTool -->
 
-## 2025-12-08
+# 2025-12-08
 
-### What I did today
+## What I did today
 - Created the Github repository `MidKrRegexTool' and cloned it locally.
 - Added `README.md`, `DEVLOG.md`, and basic documents under `docs/`.
 
-### Decisions made
+## Decisions made
 - DEVLOG will primarily be maintained in this repository (as a version-controlled file).
 - Notion will be used as an external mirrored reference for DEVLOG, updated manually for now (automation can be added later).
 - No additional normalization step is required for now, since the input corpus is already consistent in Hanyang PUA.
 - The original Middle Korean corpus does not need to be stored inside this repository.
 The tool will always take one or more external file paths as input.
 
-### Next tasks
+## Next tasks
 - Draft the overall architecture in `docs/design.md` (e.g., CLI tool structure, module layout).
 - Decide on the initial module layout under `src/` (parsing, conversion, search, CLI)
 
-## 2025-12-09
+# 2025-12-09
 
-### Goal
+## Goal
 - Draft the overall architecture in `docs/design.md`
 - Decide on the initial module layout under `src/`
 
-### What I actually did today
+## What I actually did today
 - Implemented the first functional version of `parser.py`, which:
         - detects source markers (e.g., `<釋詳3:1a>`),
         - performs whitespace-based tokenization on Middle Korean text encoded in Hanyang PUA,
@@ -34,18 +34,18 @@ The tool will always take one or more external file paths as input.
         - correct identification of note vs. non-note segments,
         - and stable handling of Hanyang PUA characters.
 
-### Decisions made
+## Decisions made
 - Notes (`[note] ... [/note]`) are included in the token stream, distinguished only by an `is_note` flag.
 - Automated tests (pytest) will be added after the Yale conversion and regex-based search modules are drafted.
 
-### Next tasks
+## Next tasks
 - Begin drafting the Yale conversion layer (`yale.py`) to fill the `yale` field of tokens.
 - Draft `search.py`, which will search specific strings based on regex.
 - Later: add `pytest`-based tests for parser behavior.
 
-## 2025-12-10
+# 2025-12-10
 
-### What I did today
+## What I did today
 - Improved `quick_check_parser.py` to make parser verification easier:
 - Reviewed parser behavior with the sample excerpt and confirmed correct handling of:
         - source marker resets,
@@ -53,12 +53,12 @@ The tool will always take one or more external file paths as input.
         - token indexing logic.
 - Add parser behavior documentation to `design.md`.
 
-### Next tasks
+## Next tasks
 - Begin drafting the Yale conversion module (`yale.py`)
 
-## 2025-12-11
+# 2025-12-11
 
-### What I did today
+## What I did today
 - Implemented `yale.py`
         - Used YaleKorean package (https://github.com/SeHaan/YaleKorean/)
 - Connected the parser output to the Yale conversion module (`yale.py`).
@@ -67,22 +67,22 @@ The tool will always take one or more external file paths as input.
         - consistent behavior for mixed hanja/PUA tokens,
         - Collected several post-processing rule candidates based on the observed ouput patterns. 
 
-### Decisions made
+## Decisions made
 - Yale conversion will be kept as a separate stage rather than integrated into the parser.
 - Post-processing of Yale output will be handled later, after the search module is implemented.
 
-### Next tasks
+## Next tasks
 - Begin implementing `search.py`, which will support:
         - regex search over Yale forms,
         - extraction of matched tokens and their metadata,
 - After search is stable, revisit and finalize the post-processing rules.
 
-## 2025-12-12 (logged on 2025-12-15)
+# 2025-12-12 (logged on 2025-12-15)
 
 > Note: The following work was carried on December 12, 2025
 > but is being committed and logged on December 15, 2025
 
-### Work summary
+## Work summary
 
 - Implemented and experimented with a helper script (`quick_check_parser.py`).
 - Explored how parsed tokens flow through:
@@ -92,27 +92,27 @@ The tool will always take one or more external file paths as input.
         - regex-based search over `token.yale`
 - Encountered significant complexity relative to the intended goal of a "quick" inspection script.
 
-### Notes
+## Notes
 
 - The helper script was helpful for checking whether the program runs as expected, but not helpful at all in terms of learning how to implement programs. 
 
-## 2025-12-16
+# 2025-12-16
 
-### Work summary
+## Work summary
 
 - Implemented `report.py`, which plays the following two key roles:
         1. Display search results
         2. Optionally save the results as a UTF-8 text file.
 - Designed `report.py` so that only `report_hits` and `maybe_save_hits` are exposed as its public interface. 
 
-### Next tasks
+## Next tasks
 
 - Extend the module to support processing multiple files at once. 
 - Add an optional `comment` field to the list of `Token` objects so that the researcher can keep track of what they intended to investigate with a given regex pattern.
 
-## 2025-12-17
+# 2025-12-17
 
-### Work summary
+## Work summary
 
 - Extended the regex search to **bigram searches**.
         - Bigram search is triggered when the user's regex pattern contains a **literal space character** (`" "`, as opposed to `\s`).
@@ -121,7 +121,7 @@ The tool will always take one or more external file paths as input.
         - bigram search returns `list[tuple[Token, Token]]`
 - Updated `readme.md` to reflect the current search behavior and limitation.
 
-### Example
+## Example
 
 - Monogram search:
 ```bash
@@ -132,44 +132,44 @@ python quick_check_parser.py --pattern "[^\s]+[ae]"
 python quick_check_parser.py --pattern "[^\s]+[ae] is"
 ```
 
-### Known limitations
+## Known limitations
 - Bigram search results are not yet saved as a UTF-8 text file.
 - The tool currently processes only a single input file at a time.
 
-### Next tasks
+## Next tasks
 - Extend the module to support processing multiple input files at once. 
 - Add an optional `comment` field to the `Token` objects so that the researcher can keep track of the intended purpose of a given regex pattern.
 - Implement `maybe_save_hits` support for bigram search results. 
         
-## 2025-12-18
+# 2025-12-18
 
-### What I did today 
+## What I did today 
 - Implemented a batch function for regex searches 
 - Implemented UTF-8 file output support for bigram search results
 - Added UTF-16 (with UTF-8 fallback) support for input text files by modifying the file-opening logic in `parser.py`.
 
-### What to do next 
+## What to do next 
 - Needs to improve the file-saving function to support UTF-16 output. 
 - Implement a full CLI interface (beyond `quick_check_parser.py`)
 - Reorganize argument handling and search-mode selection logic.
 - Unify monogram and bigram search APIs to improve usability (schematically: monogram functions + bigram functions -> unified functions)
 
-## 2025-12-19
+# 2025-12-19
 
-### What I did today
+## What I did today
 - Started migrating `quick_check_parser.py` into the package as `cli.py`.
 - Added a minimal CLI scaffold using `argparse` (`build_parser`) and a typed argument container (`CLIArgs`).
 - Kept the existing search + report pipeline (batch accumulation and save-at-end behavior)
 - Added a contemporary Korean charcters normalization function to combine Hangul characters properly.
 
-### What to do next
+## What to do next
 - Finish wiring `build_parser()` into `main()` and remove the legacy `parse_args()` path.
 - Clean up migration leftovers (typos, missing imports, unused preview/interactive code).
 - Add a package entry point (`__main__.py`) for `python -m midkrregextool`.
 
-## 2025-12-22
+# 2025-12-22
 
-### What I did today
+## What I did today
 - Completed the migration from the helper script (`quick_check_parser.py`) to a full package-level CLI (`cli.py`).
 - Finalized the CLI execution pipeline.
         - argument parsing via `argparse`
@@ -183,12 +183,12 @@ python quick_check_parser.py --pattern "[^\s]+[ae] is"
         - monogram and bigram regex patterns,
         - interactive saving of aggregated search results.
 
-### Decisions made
+## Decisions made
 - Argument validation (e.g., missing `--pattern`, default path resolution) is handled exclusively in `parse_cli_args`, keeping `run` free of input validation logic.
 - When a directory is provided (explicitly or via working directory fallback), search results are accumulated and saved once at the end.
 - the CLI now assumes that a valid regex pattern is always provided; graceful handling of missing patterns is treated as a CLI-level error, not a runtime condition.
 
-### Next tasks
+## Next tasks
 - Prepare the package for public installation via `pip`:
         - finalize `pyproject.toml`,
         - add console entry points if needed.
@@ -197,23 +197,23 @@ python quick_check_parser.py --pattern "[^\s]+[ae] is"
         - CLI usage examples,
         - sample outputs.
 
-## 2025-12-23
+# 2025-12-23
 
-### What I did today
+## What I did today
 - Added a minimal `pyproject.toml` to support standard Python packaging.
 - Enabled editable installation (`pip install -e .`) for `MidKrRegexTool`.
 - Confirmed that `python -m midkrregextool` works independently of CWD.
 - Registered a console script entry point (`midkrregextool`).
 - Finalized the `src/`-layout-compatible packaging configuration.
 
-### Notes
+## Notes
 - This change removes the previous reliance on `PYTHONPATH` / CWD-dependent execution.
 - The project is now ready for pip-based usage and future PyPI distribution.
 
-## 2026-01-05    
+# 2026-01-05    
 *(work carried out roughly between 2025-12-24 and 2026-01-05, committed on 2026-01-05)*
 
-### Work summary
+## Work summary
 
 - Introduced an initial **morphological tagging layer** (`tagger.py`) on top of the existing
     parser → Yale conversion pipeline.
@@ -230,7 +230,7 @@ python quick_check_parser.py --pattern "[^\s]+[ae] is"
 - Integrated the suffix discovery pipeline into the CLI execution flow,
     while keeping it clearly separated from the core search functionality.
 
-### Design notes
+## Design notes
 
 - The suffix discovery logic is intentionally **non-destructive**:
     automatically proposed suffixes are *not* added to the active suffix list,
@@ -239,14 +239,14 @@ python quick_check_parser.py --pattern "[^\s]+[ae] is"
     this is recognized as an intentionally incomplete baseline to be improved
     with lemma-aware and score-based decision rules in later iterations.
 
-### Timeline / status
+## Timeline / status
 
 - This work spans several incremental development sessions following the
     stabilization of the package-level CLI (post-2025-12-23).
 - All changes related to the tagging layer and suffix proposal mechanism
     are committed together in this update on **2026-01-05**.
 
-### Next tasks
+## Next tasks
 
 - Refine the inflectional parser to reduce false positives:
     - move from greedy suffix matching to candidate-based scoring,
@@ -256,9 +256,9 @@ python quick_check_parser.py --pattern "[^\s]+[ae] is"
 - Decide how tagged forms should interact with downstream regex search
     (search over raw Yale vs. tagged representations).
 
-    ## 2026-01-06
+    # 2026-01-06
 
-### What I did today
+## What I did today
 - Introduced a lemma whitelist mechanism to guide morphological analysis.
 - Added `lemma_whitelist.txt` and implemented loading known lemmas as a `set`.
 - Added support for consulting a lemma whitelist during tagging.
@@ -268,63 +268,63 @@ python quick_check_parser.py --pattern "[^\s]+[ae] is"
     (lemma/suffix proposal) from the main tagging logic.
 - Integrated lemma seed collection into the CLI as a debug-only workflow.
 
-### Design decisions
+## Design decisions
 - Lemma whitelist is introduced as an explicit external resource
     but its matching strategy is still under active development.
 - Lemma/suffix proposal mechanisms are kept inspectable and non-automatic.
 - Core tagging logic and exploratory diagnostics are explicitly separated.
 
-### Notes
+## Notes
 - Some whitelist-based matching strategies were explored and temporarily
     commented out during development; only the stable structure is recorded here.
 
-## 2026-01-07
+# 2026-01-07
 
-### What I did today
+## What I did today
 - Refactored `analyze_yale()` to make the decision order explicit (whitelist → han-aware rules → inflection suffix rules → fallback).
 - Removed unintended `/INFL` tagging when the lemma exactly matches the input.
 - Replaced unordered set-based lemma iteration with a length-sorted list to ensure deterministic and stable whitelist matching.
 - As a result, improved both correctness and runtime stability of the tagging process.
 
-### Notes
+## Notes
 - Set the corpus directory path as an environment variable using `setx`, allowing access via `%midkr15c%` in `cmd`.
 
-## 2026-01-08
+# 2026-01-08
 
-### What I did today
+## What I did today
 - Tested the program with practical purposes.
 - Came up with some additional features (described below)
 
-## 2026-01-13
+# 2026-01-13
 
-### What I did today
+## What I did today
 - Enabled multiple searches without restarting the program, using a `while True` loop with an Enter / `q` control flow.
 - Implemented searching within existing search results by filtering the hit list from the previous search, supporting both monogram and bigram hits. 
 
-### Next step
+## Next step
 - Improve monogram search to correctly respect word-final boundaries.
 - Add a context display option (`--displaycontext`) to show surrounding tokens of matched items. 
 - Rename the `--comment` argument to `--purpose`, and allow adding an optional free-form comment when saving results.
 
 
-## 2026-01-14
+# 2026-01-14
 
-### What I did today
+## What I did today
 - Implement `--encoding` argument to support files with non-UTF-16 encodings.
 
-## 2026-01-19
+# 2026-01-19
 
-### What I did today
+## What I did today
 - Implemented XML parsing support and integrated it into the existing parsing pipeline.
 
-### Next task
+## Next task
 - Improve monogram search to correctly respect word-final boundaries.
 - Add a context display option (`--displaycontext`) to show surrounding tokens of matched items. 
 - Rename the `--comment` argument to `--purpose`, and allow adding an optional free-form comment when saving results.
 
-## 2026-01-22
+# 2026-01-22
 
-### What I did today
+## What I did today
 - Added a context display option (`--displaycontext`) to show the sentence-level context containing matched items.
     - When `--displaycontext` is enabled, the context is displayed with the matched token highlighted using brackets (`<<...>>`).
     - Context highlighting is implemented based on token indices, so that only the actual hit token is highlighted even when the same string appears multiple times.
@@ -333,22 +333,22 @@ python quick_check_parser.py --pattern "[^\s]+[ae] is"
     - Currently, searching over more than one century is not implemented.
 - Rename the `--comment` argument to `--purpose`, allowing an optional free-form description to be attached when saving results.
 
-## 2026-01-23
+# 2026-01-23
 
-### What I did today
+## What I did today
 - Reassigned the `token_index` to be scoped to the part-level loop rather than the line-level loop in `parse_file` (`parser.py`) to ensure correct context display for matched items in TXT files.
 - Updated the saving workflow so that results can be saved without terminating the search session.
 - Added support for optional notes/comments for each search round.
 
-## 2026-01-24
+# 2026-01-24
 
-### What I did today
+## What I did today
 - **Started developing an automatic tagging function**
     - Initiated `feature/label-mode` branch
 
-## 2026-01-25
+# 2026-01-25
 
-### What I did today
+## What I did today
 - Introduced an interactive training pipeline for manual morphological annotation.
     - Implemented a `train()` function that presents candidate analyses per token and records gold selections in a JSONL file.
     - Training data are now saved separately by period (e.g., `training_15c.jsonl`) to prevent cross-period contamination.
@@ -359,18 +359,18 @@ python quick_check_parser.py --pattern "[^\s]+[ae] is"
 - Added scaffolding for a rule-based candidate generation framework.
     - `candidate_generator()` is currently a placeholder and will be extended to generate LEM/INFL split candidates based on suffix rules.
 
-### Notes
+## Notes
 - At this stage, lemma lists are intentionally not used in candidate generation to prioritize recall.
 - Lemma-based filtering or weighting will be introduced in a later iteration once INFL segmentation is stabilized.
 
-## 2026-01-26
+# 2026-01-26
 
-### What I did today
+## What I did today
 - Improved `parse_xml_file` to detect the volume information in a given file and incorporate it into `doc_name`.
 
-## 2026-01-27
+# 2026-01-27
 
-### What I did today
+## What I did today
 - Included the published year of a given source to `source_id` for XML files.
 - Implemented an interactive training pipeline for morphological tagging.
     - Added a `train()` routine that presents candidate analyses and records gold labels.
@@ -390,15 +390,15 @@ python quick_check_parser.py --pattern "[^\s]+[ae] is"
 - Tightened CLI validation so that `--pattern` is required unless `--training-mode` is enabled.
 - Expanded `collect_input_files()` to include `.txt` files even when no period filter is given, while keeping XML-only period filtering based on `<date>` metadata.
 
-## 2026-01-31
+# 2026-01-31
 
-### What I did today
+## What I did today
 - Implemented `--sort` argument to control the ordering of input files.
 - Added support for period-based sorting (`--sort published_year`) for XML files using metadata dates.
 
-## 2026-02-01
+# 2026-02-01
 
-### What I did today
+## What I did today
 - Added a dedicated candidate-mining mode to the CLI
     - Introduced `--candidate-mining {lemma, suffix}` as a first-class execution mode.
     - Implemented `run_candidate_mining()` as a top-level CLI workflow, replacing the former debug-only logic.
@@ -412,59 +412,59 @@ python quick_check_parser.py --pattern "[^\s]+[ae] is"
 - Stabilized the candidate-mining execution path
 - Extablished a clear roadmap for further refactoring
 
-## 2026-02-05
+# 2026-02-05
 
-### Summary
+## Summary
 Implemented morph-aware search infrastructure on top of the existing coarse (LEM/INFL) tagger, and improved training/search usability.
 
-### Training mode
+## Training mode
 - Extended training data format to optionally store morph-level analyses (`gold_morph`) alongside coarse `gold`.
 - Allowed manual input of full morph strings (e.g. `si/HON-li/FUT-le/IPFV-la/DECL`) in training mode.
 - Normalized morph-level input to coarse `gold` + `gold_morph` at save time.
 - Ensured training mode can be restricted to tokens matching a regex pattern via `--pattern`.
 
-### Tagging
+## Tagging
 - Tokens are always assigned a coarse `tagged_form`.
 - If morph analyses exist in training data, corresponding tokens are enriched with:
     - `token.morph_str` (full morph string)
     - `token.morphs` (parsed list of `(form, tag)` pairs)
 
-### Search
+## Search
 - Search now prefers `token.morph_str` when available, falling back to `tagged_form`.
 - Added `matched_part` attribute to tokens to store the exact regex match.
 - Search results display matched substrings explicitly.
 
-### Reporting
+## Reporting
 - Search output now includes:
     - `[TAGGED-FORM]`
     - `[MORPH-STR]` (when available)
     - `[MATCHED-PART]`
     - `[CONTEXT]`
 
-### Notes
+## Notes
 - No attempt was made to auto-generate morph candidates during training yet.
 - Current changes focus on infrastructure and correctness, not coverage.
 
-## 2026-02-08
+# 2026-02-08
 
-### What I did today
+## What I did today
 - Implemented a bigram training function.
 
-### What to do next
+## What to do next
 - Support an interactive "active training" entry mode for adding gold annotations from the CLI.
 
-## 2026-02-12
+# 2026-02-12
 
-### What I did today
+## What I did today
 - Rename attributes in the `Token` class:
     - `tagged_form` -> `coarse_form`
     - `morph_str` -> `tagged_form`
 - Add a `token-repr` argument to allow the user to select the token representation used in both search and training modes.    
     - If `token-repr` is not provided, "yale" is used as the default for training mode and "tagged_form" for search mode.
 
-## 2026-02-23
+# 2026-02-23
 
-### What I did today
+## What I did today
 - Temporarily disabled the `candidate-mining` module to simplify the pipeline.
 - Separated training logic into a new `training.py`, simplifying `tagger.py` and clarifying module responsibilities.
 - Reduced false positives and false negatives in stem-suffix boundary detection.
@@ -475,9 +475,9 @@ Implemented morph-aware search infrastructure on top of the existing coarse (LEM
     - Negative prefixes are recorded separately in the training file, but prefix information is not currently reflected in tagging. -> Temporarily solved by an ad hoc solution.
     - Possible optimal solution: introduce a small, controlled prefix list and handle prefix annotation explicitly.
 
-## 2026-02-24
+# 2026-02-24
 
-### What I did today
+## What I did today
 - Renamed `displaycontext` -> `display-context` and converted it into a boolean flag for cleaner CLI behavior.
 - Introduced an empty `rest_set()` fallback for cases where `--training-data` is not provided.
 - Restructured the `lexicon` dictionary to support prefix annotation.
@@ -488,30 +488,30 @@ Implemented morph-aware search infrastructure on top of the existing coarse (LEM
 - Enabled full training-from-scratch workflow.
 - Refined `parse_gold_morph_to_coarse` function to correctly render coarse forms. 
 
-### Detected issues
+## Detected issues
 - The current lemma whitelist does not properly handle tokens with prefixes.
     - Temporary workaround: remove such tokens from the whitelist and delegate handling to the jsonl-based training lexicon. 
 - Need a more efficient strategy for predicates with Sino-Korean (Chinese) roots.
 
-## 2026-02-26
+# 2026-02-26
 
-### Detected issue
+## Detected issue
 - Classical Chinese segments (e.g., <sent type="main" lang="chi" page="04b" n="5">孟子ᅵ 對曰</sent>) do not need to be included in default search or training.
     - These texts are minimally annotated and irrelevant to the core Middle Korean analysis.
     - Example: <sent type="main" lang="chi" page="04b" n="5">孟子ᅵ 對曰</sent>
 
-## 2026-02-27
+# 2026-02-27
 
-### What I did today
+## What I did today
 - Excluded minimally annotated classical Chinese (`lang="chi"`) segments from search and training **by default**. 
     - Users must explicitly pass `--include-ch` to include such texts.    
     - Updated `attach_yale` in `yale.py`:
         - Tokens with `lang="chi"` are filtered out unless `--include-ch` argument is provided.
 - Forced context display in training mode to ensure full visibility during training diagnostics.
 
-## 2026-03-09
+# 2026-03-09
 
-### What I did today
+## What I did today
 - Removed `gold` and `coarse_form` attributes entirely from the pipeline.
 - Implemented candidate generation based on learned suffix decompositions (`infl_decomp`) and the lemma lexicon, enabling automatic suggestions of `gold_morph` candidates during training.
 - Refactored training data loading so that suffix decompositions are derived directly from the current period-specific training file.
@@ -519,16 +519,16 @@ Implemented morph-aware search infrastructure on top of the existing coarse (LEM
 - Improved training UI when tagging tokens containing Sino-Korean characters.
 - Introduced context-sensitive tagging support for auxiliary verbs (based on preceding verb + -a/e form).
 
-## 2026-03-11
+# 2026-03-11
 
-### What I did today
+## What I did today
 - Supported searching phonologically reduced form, if relevant underlying forms are trained by the user. 
 
-## 2026-03-26
+# 2026-03-26
 
-## 2026-03-25 (committed on 2026-03-26)
+# 2026-03-25 (committed on 2026-03-26)
 
-### What I did today
+## What I did today
 - Introduced split-point based search in `training_priority()` to eliminate full lexicon/rest scans.
 - Removed redundant training data loading in `run_train()` (reused `rest_set` instead of reloading).
 - Added timing instrumentation to training pipeline:
@@ -543,21 +543,21 @@ Implemented morph-aware search infrastructure on top of the existing coarse (LEM
     - avoided repeated calls to `candidate_generator()` for identical inputs
 - Built a minimal test script (`test_candidate_generator.py`) to verify candidate equivalence before/after refactoring.
 
-### Performance note
+## Performance note
 - Current bottleneck is `tag_tokens`, taking approximately **2 minutes 30 seconds** during training.
 
-### Why this matters
+## Why this matters
 - Eliminates major sources of repeated computation in training mode.
 - Establishs measurement points to identify real bottlenecks.
 - Ensures all optimizations preserve original candidate generation behavior.
 
-### Notes
+## Notes
 - No linguistic behavior was changed.
 - All optimizations are strictly structural (performance-oriented).
 
-## 2026-03-28
+# 2026-03-28
 
-### What I did today
+## What I did today
 - Fixed an issue where tokens not present in the lexicon were incorrectly tagged as /LEM.
 	- Debugging strategy:
 		- Inspected all outputs returned by `analyze_yale`.
@@ -600,24 +600,24 @@ Implemented morph-aware search infrastructure on top of the existing coarse (LEM
 	- If stem is analyzable but suffix is not found in `infl_decomp` with the given stem:
 		- Preserve the output of `analyze_yale()` as being assgined to `tagged_form`
 
-## 2026-03-29
+# 2026-03-29
 
-### What I did today
+## What I did today
 - Expand look-up function for a more precise tagging function. 
 	- Tokens now look up not only previous tokens but also following tokens (Test required)
 
 
-## 2026-04-15
+# 2026-04-15
 
-### What I did today
+## What I did today
 - Support `exclude_ch` mode to improve efficency
     - When `exclude_ch` mode is on, only tokens with Chinese characters are excluded from the further pipeline. 
 - Support a tagged-corpus print function to overview morpheme-tagging performance.
     - To be developed further.
 
-## 2026-04-21
+# 2026-04-21
 
-### What I did today
+## What I did today
 - Improved monogram training mode to skip tokens that are already fully parseable from known data.
     - Added `has_known_parse()` in `training.py`:
         - Returns `True` if a token's Yale form can be split into a lexicon stem + a known `infl_decomp` suffix, or vice versa.
@@ -625,31 +625,31 @@ Implemented morph-aware search infrastructure on top of the existing coarse (LEM
     - In the monogram training loop, tokens that pass `has_known_parse` are skipped before the candidate prompt is shown.
     - Bigram training loop is unchanged for now; criteria for skipping bigrams require further consideration.
 
-### Design note
+## Design note
 - The motivation: tokens like `듣ᄌᆞᄫᆞ시고` (tut/V + coWosikwo suffix) were surfacing as training candidates even though both components existed in the training data. The fix ensures that only genuinely ambiguous or unknown tokens reach the annotation prompt.
 - Bigram skip criteria are deferred: the appropriate definition of a "known" bigram depends on what analytic constructions are worth training, which has not yet been decided.
 
-## 2026-04-26
+# 2026-04-26
 
-### What I did today
+## What I did today
 - Support specifying the document type via --document-type argument.
 - Improve xml parsing function
     - There was a bug in which vernacular letter files were filtered from analysis in a wholesale way. 
     - The problem stemmed from `analyze_yale` function's Classical Chinese-filtering line where tokens without `lang` attribute are completely filtered out.    
 
-## 2026-05-08
+# 2026-05-08
 
-### What I did today
+## What I did today
 - Develop a function to print the list of corpus
 
-## 2026-06-10
+# 2026-06-10
 
-### What I did today
+## What I did today
 - Try to integrate the Universal Dependencies framework
 
-## 2026-07-12
+# 2026-07-12
 
-### 한 일
+## 한 일
 
 - 새 브랜치를 파기 전에 `universal-dependencies`의 working tree를 정리(커밋)해둠
 - `tagger.py` 재점검: 지금은 토큰마다 후보 하나만 고르고 나머지는 버리는 구조.
@@ -696,9 +696,9 @@ Implemented morph-aware search infrastructure on top of the existing coarse (LEM
     - `tag_tokens()`를 실제 15세기 training 데이터로 돌려보고
         `test_candidate_generator.py`로 검증 완료
 
-## 2026-07-13
+# 2026-07-13
 
-### 한 일
+## 한 일
 
 - [x] `analyze_yale()` 리팩토링
     - `tagger.py`의 `analyze_yale()` 함수가 이미 매치된 lemma가 있어도 더 짧은 lemma로 분석될 수 있는지 검토하도록 리팩토링. 
@@ -712,9 +712,9 @@ Implemented morph-aware search infrastructure on top of the existing coarse (LEM
 - [x] `tag_tokens()` 리팩토링
 - [x] `Token` 모델 리팩토링
 
-## 2026-07-14
+# 2026-07-14
 
-### 한 일
+## 한 일
 
 - 현 상황 진단
 	- PyTorch가 활용할 수 있는 `형태 분석형 후보 목록` -- `정답` 매치가 필요함. 
@@ -752,9 +752,9 @@ Implemented morph-aware search infrastructure on top of the existing coarse (LEM
 	- [x] 학습 루프 작성: **이해는 일단 포기**
 	- [x] 테스트
 
-## 2026-07-15
+# 2026-07-15
 
-### 미팅 결과 할 일 
+## 미팅 결과 할 일 
 
 - `training` 관련 용어 수정: `annotation`으로
 - `annotation` 파이프라인 개선
@@ -762,9 +762,9 @@ Implemented morph-aware search infrastructure on top of the existing coarse (LEM
 - 다음 미팅까지 BiLSTM 구현 목표
 	- 컨택스트가 주어졌을 때 후보 각각의 존재 확률을 구하는 방식으로 최적형 판단하게 구현.
 
-## 2026-07-17
+# 2026-07-17
 
-### 오늘 한 일
+## 오늘 한 일
 
 - `annotation` (`training`) 모듈 개선
 	- [x] `training` 관련 용어 모두 `annotation`으로 수정
@@ -777,9 +777,9 @@ Implemented morph-aware search infrastructure on top of the existing coarse (LEM
 
 - 나중 과제: 파일이 path로 주어질 때 period 등 필요한 정보 안 주어져도 바로 뽑아쓸 수 있게 구현 필요
 
-## 2026-07-18
+# 2026-07-18
 
-### 오늘 한 일
+## 오늘 한 일
 
 - [x] `annotation.py`의 `prompt_gold()` 사용성 개선
     - `_segmentation()`의 출력 `parsed_forms`의 원소가 한자로 시작하면 사용자 인터페이스에 미리 plausible gold를 제시.
@@ -793,9 +793,9 @@ Implemented morph-aware search infrastructure on top of the existing coarse (LEM
     - 현재 비슷한 기능을 수행하는 부분이 `tagger.py`의 `analyze_yale`에 있으므로 `tagger.py`에 이 부분을 전담하는 함수 `label_han()`을 구현
         - `candidate_generator()`에도 비슷한 부분이 있어 정리 필요할 수 있음. 
 
-## 2026-07-19
+# 2026-07-19
 
-### 오늘 한 일
+## 오늘 한 일
 
 - 유저 편의성 증진
     - [x] 개별 파일이 `--path`로 들어오면 `--period` 인자가 주어지지 않아도 그냥 모든 모드를 실행시킬 수 있도록 함.    
@@ -811,8 +811,8 @@ Implemented morph-aware search infrastructure on top of the existing coarse (LEM
         - [x] `cli.py`의 `sent_type_selection()` 초단에 해당 코퍼스의 `sent type`이 무엇이 있는지 모두 보여주고 분석 원하는 sent type 선택하게 하기. 
         - [x] annotation에 포함할 `sent_type` 선택하는 유저 인터페이스 추가
 
-## 2026-07-22
-### 오늘 한 일
+# 2026-07-22
+## 오늘 한 일
 - `tagger.py`에 bilstm 이용한 추론 함수 `predict_best_candidate()` 구현
     - [x] 함수 파이프라인 구현
     - [x] tag_tokens()의 기존 candidate 선택 라인 대체
@@ -821,9 +821,9 @@ Implemented morph-aware search infrastructure on top of the existing coarse (LEM
             - vocab: dict[str, int] | None = None,
         - [x] tag_tokens()의 기존 candidate selection line은 fallback으로 남겨 둠. 
 
-## 2026-07-23
+# 2026-07-23
 
-### 오늘 한 일
+## 오늘 한 일
 
 - gold file 관련
     - [x] gold file의 tagged_form이 모두 surface form에 기반하도록 업데이트
@@ -881,11 +881,11 @@ Implemented morph-aware search infrastructure on top of the existing coarse (LEM
 
             4. [x] sent_type = "anno"일 경우 인접한 chunk만을 context로 참조하게 리팩토링.
 
-## 2026-07-24
+# 2026-07-24
 
-### 오늘 한 일
+## 오늘 한 일
 
-### 오늘 할 일
+## 오늘 할 일
 - BiLSTM 모듈 개선
     - [x] bilstm.py > build_annotated_examples() > annotated_example 확장
         - 목표: annotated_example에 prev_context, next_context를 추가
@@ -903,9 +903,9 @@ Implemented morph-aware search infrastructure on top of the existing coarse (LEM
                     - [x] cli.py에 맞추어 리팩토링
                     - [x] sent_type_selection()을 prompt_sent_types()와 filter_chunks_by_sent_type()으로 분리. 
 
-## 2026-07-27
+# 2026-07-27
 
-### 오늘 한 일
+## 오늘 한 일
 - BiLSTM 모듈 개선
     - [x] 자소가 아닌 형태소 단위로 토큰화해서 encode할 수 있도록 refactoring
         - 실제 나오는 vocab 확인할 것
@@ -941,7 +941,7 @@ Implemented morph-aware search infrastructure on top of the existing coarse (LEM
         - [x] `run_corpus_list()`: letter 하나당 한 행을 출력하도록 변경 (같은 파일 안에 다른 세기 letter가 섞여 있으면 행이 나뉨), 일반/언간 공통 헤더로 통일(Author/Sender/Receiver 컬럼 추가), `--sort published_year`가 행 단위로도 적용되도록 수정
     - [x] `tests/test_letter_parsing.py` 신규 작성 (13개 테스트, 전부 통과): attribute / writer-attribute / 내부요소 / date-fallback / 형제요소 / 세기혼재 파일 / period 필터링 / corpus-list 다중 행 / 정수·문자열 혼합 연도 정렬 / 연도 누락 / 일반 xml 회귀
 
-## 2026-07-29
+# 2026-07-29
 
 "자소 기반 모델 vs 형태소 기반 모델" 성능 비교 기능을 설계하는 과정에서, 비교의 대상이 두 가지로 나뉠 수 있다는 걸 확인함:
 
@@ -958,7 +958,7 @@ Implemented morph-aware search infrastructure on top of the existing coarse (LEM
 
 해시 기반 고정 split과 로그 누적 방식은 통시적 비교 전용이므로 이번 범위에서는 제외. 다음 세션에서 evaluate_model() 구현부터 시작 예정.
 
-### 오늘 할 일
+## 오늘 할 일
 - 자소 기반 모델(c_model)과 형태소 기반 모델(m_model) 병렬 비교 로직 구현
     - [x] test/train 데이터 나누는 함수 split_train_test()를 bilstm.py에 구현
     - [x] 모델 비교 함수 evaluate_model() (c_model / m_model / baseline 세 가지 비교)
@@ -969,12 +969,12 @@ Implemented morph-aware search infrastructure on top of the existing coarse (LEM
 
 토큰을 source_id 기준으로 나누어 같은 source_id에서 나온 토큰이 test 데이터와 train 데이터로 나뉘는 것을 방지.
 
-## 2026-07-31 — BiLSTM 맥락(context) 정보 접목 아이디어 정리
+# 2026-07-31 — BiLSTM 맥락(context) 정보 접목 아이디어 정리
 
-### 목표 (한 줄 요약)
+## 목표 (한 줄 요약)
 BiLSTM 모델에 맥락 정보를 추가하자.
 
-### 오늘 실제로 한 것 (개념 정리만, 코드 구현은 없음)
+## 오늘 실제로 한 것 (개념 정리만, 코드 구현은 없음)
 문맥을 BiLSTM에 접목한다는 아이디어를, 아래 실제 문장으로 구체화함:
 
 > 彌勒 위ᄒᆞ야 說法ᄒᆞ샤미 부텻 나히 셜흔아호비러시니
@@ -986,7 +986,7 @@ BiLSTM 모델에 맥락 정보를 추가하자.
 - "부텻" + "나히 후보" + "셜흔아호비러시니"를 하나로 이어붙여 모델에 넣되, 어디까지가 이웃 정보고 어디부터가 채점 대상인지 구분할 표시(`<SEP>`)가 필요함
 - "나히"가 문장 맨 끝이라 뒤에 볼 토큰이 없는 경우는 `<EOS>`로 대신 채움
 
-### 구현이 필요한 하위 항목 (설계만 됨, 코드 없음)
+## 구현이 필요한 하위 항목 (설계만 됨, 코드 없음)
 - [x] `tag_tokens()`를 2-pass로 분리 — "나히"를 채점하기 전에 "셜흔아호비러시니"의 `tagged_candidates`가 먼저 만들어져 있어야 함 (현재는 앞에서부터 한 바퀴만 돌며 그 자리에서 바로 채점까지 끝내버려서, 뒤 토큰 정보가 아직 없음)
 - [x] `get_adjacent_words()` — 특정 토큰 기준 앞뒤 n개 토큰의 `tagged_candidates[0]`을 가져오는 함수. 문서 경계에서는 `<BOS>`/`<EOS>`로 채움
 - [x] vocab(`build_char_vocab()`, `build_morph_vocab()`)에 `<SEP>`, `<BOS>`, `<EOS>` 예약 토큰 추가
@@ -996,24 +996,24 @@ BiLSTM 모델에 맥락 정보를 추가하자.
 - [x] predict_best_candidate()에 문맥 인자 추가
 - [ ] `evaluate_model()`로 문맥 추가 전/후 성능 비교
 
-## 2026-09-19
+# 2026-09-19
 
 * 발견한 문제점
     - 실제로 CAUS로 분석되면 안 되는 것이 CAUS로 분석되는 예 보임.
 
-## 2026-10-26
+# 2026-10-26
 
-### 작업자: 심재홍
+## 작업자: 심재홍
 - analyze_yale() refactoring
 
-### 판단 기준
+## 판단 기준
 
 - 아직 코드에 반영하지 않은 분석이 안 나오는 것(예: `盛hi/V.CH/ADVZ/LEM`)은 미구현이므로 문제로 보지 않음.
 - 문제로 보는 것은 아래 두 가지.
     - 후보가 입력 표면형 전체를 설명하지 못하고 일부를 버리는 경우
     - 불가능한 결합이나 환경의 후보가 제시되는 경우
 
-### 디버깅 목록
+## 디버깅 목록
 
 | # | 토큰 | 현상 | 유형 |
 |---|------|------|------|
@@ -1028,21 +1028,21 @@ BiLSTM 모델에 맥락 정보를 추가하자.
 | 9 | 盛히 (`盛hi`) | `hi`를 버린 `盛/N.CH/LEM`이 제시됨. 입력 일부가 소실된 후보 | 오염(입력 일부 소실) |
 | 10 | 아라 | `a/V/LEM-la/DECL`이 제시됨. 골드에 `a/V/LEM`과 `al/V/LEM`, `ta/V/LEM`과 `la/V/LEM`이 모두 등재되어 있는데, `la`는 계사 뒤에서만 나타나므로 잘못된 분석 | 오염(이형태 분포 조건 미반영) |
 
-### 유형별 정리
+## 유형별 정리
 
 - **오염(불가능한 결합)**: 1, 2, 4, 10
 - **오염(입력 일부 소실)**: 9, 그리고 3번 확인 결과에 따라 3
 - **정답 후보 누락**: 4(가능성), 6, 8
 - **표지 누락**: 5, 7
 
-### 미결정 사항
+## 미결정 사항
 
 - **용언 어간 단독 후보를 규칙으로 막을지, 확률 모델(BiLSTM)에 맡길지** (8번에서 제기)
     - 용언은 어간만으로 실현되지 않으므로 8번의 `mwot/V/LEM`은 단독 토큰에서 성립할 수 없음.
     - 결정은 내리지 않음.
     - 1, 2, 4, 10번의 "결합·환경 제약을 어디서 적용할 것인가"와 같은 질문인지는 아직 묶지 않았음.
 
-### 확인 필요 항목
+## 확인 필요 항목
 
 - 1번: 잇ᄂᆞᆫ의 실제 후보 문자열
 - 2번: 명사 + `/ADN.NFUT` 사례의 구체적 토큰
@@ -1050,15 +1050,15 @@ BiLSTM 모델에 맥락 정보를 추가하자.
 - 4번: 정답 `na/PRON.1SG/LEM-wos/EMPH`가 후보에 있는지 여부와 순위
 - 7번: `CONN` 없는 후보와 `CONN` 포함 후보가 공존해야 하는지
 
-### 메모 (가설, 미검증)
+## 메모 (가설, 미검증)
 
 - 3번과 9번은 한자 + `ho`/`hi` 형태에서 같은 패턴일 가능성이 있음.
 - 5번과 7번은 어간 뒤 보조 표지(`WO`, `CONN`)가 빠진다는 공통점이 있음.
 - `tagged_candidates[0]`에 오염 후보가 오면 BiLSTM 이웃 문맥의 잡음 원인이 될 수 있어, 정확도 하락 조사와 연결될 가능성이 있음.
 
-## 2026-10-27
+# 2026-10-27
 
-### 디버그해야 할 부분 파악
+## 디버그해야 할 부분 파악
 - [x] `candidate_generator` 실행 시 불가능한 조합이 추천되는 문제
     - [x] /V 뒤에 /TOP이 추가되는 문제 (`na/V/LEM-non/TOP`, `tut/V/LEM-coW/HON.OBJ-a/EMPH-n/ADN.NFUT-mal/N-on/TOP` 등): gold 파일에 annotation 실수가 있었음. gold 수정 완료
         - [x] 잇ᄂᆞᆫ 포함 `V`/`A` 뒤 `/TOP` 잔여 없음 확인
@@ -1066,14 +1066,14 @@ BiLSTM 모델에 맥락 정보를 추가하자.
         - [x] `N` 뒤 `/ADN` 잔여 없음 확인
     - 앞으로 다른 전성어미 부류가 발견되면 추가하면 됨.
 
-### Candidate generator 개선
+## Candidate generator 개선
 
 - [x] `tagger.py/analyze_yale()` 개선
     - [x] 단어가 형성되는 과정에서 형태소의 분절음이 삭제되는 경우를 더 이상 고려하지 않으므로 관련 처리 코드 삭제
 
-## 2026-11-04
+# 2026-11-04
 
-### Candidate generator 개선
+## Candidate generator 개선
 
 - 새로 발견한 문제:
     - 이 모든 문제는 `annotation.py/candidate_generator`를 수정해야 함.
@@ -1090,9 +1090,9 @@ BiLSTM 모델에 맥락 정보를 추가하자.
             - -> `candidate_generator`가 받는 `lexicon`에 `mwos/N/LEM`이 포함되지 않았을 가능성
         - [ ] N 다음에 /COM가 제시되는데 이미 전성 어미가 개재할 경우 그 뒤는 날려버린 상태임에도 계속 이렇게 제시됨.
 
-## 2026-11-06
+# 2026-11-06
 
-### Candidate generator 개선 (계속)
+## Candidate generator 개선 (계속)
 
 - [x] 어휘 부류에 따라 후행할 수 있는 어미의 종류가 필터링되지 않는 문제
     - 문제: 현재는 분절된 레마 후보의 어휘 부류에 따라 어미를 걸러내는 과정이 없다는 것을 발견함.
@@ -1111,9 +1111,9 @@ BiLSTM 모델에 맥락 정보를 추가하자.
 - 어휘 부류에 따라 후행할 수 있는 어미를 알려주는 사전을 생성하는 `load_pos_to_allowed_morphemes_inventory_from_annotation` 개선
     - 하위 부류 각각을 별개의 어휘 부류로 파악하는 문제가 있었다. N과 N.CH는 이 함수의 목적에서 N이라는 어휘 부류 정보만 가져오면 되는데 N과 N.CH를 별개의 어휘 부류로 처리하는 문제가 있었던 것이다. 이를 개선하여 N만 가져올 수 있도록 했다. 
 
-## 2026-11-09
+# 2026-11-09
 
-### Candidate generator 개선 (계속)
+## Candidate generator 개선 (계속)
 
 - [x] 나와야 하는 후보가 누락되는 문제
     - 문제점: `ᄀᆞ초`의 전사형 `kochwo`에 대해 `koch/V/LEM-wo/WO`가 제안되지 않음.
@@ -1135,14 +1135,14 @@ BiLSTM 모델에 맥락 정보를 추가하자.
 
 - 불필요한 정보가 `infl_decomp`나 `pos_to_allowed_morphemes`에 들어가지 않도록 ValueError를 일으키는 방어 문구를 삽입하여 불필요한 정보가 조용히 포함되지 않도록 함. 
 
-## 2026-12-02
+# 2026-12-02
 
-### 2026년 11월 12일 회의 결과
+## 2026년 11월 12일 회의 결과
 
 - `candidate_generator` 구현 방향을 완전히 수정하기로 함. 
     - 토큰의 가능한 parsing을 기계적으로 만드는 함수로 변경
 
-### 오늘 한 일
+## 오늘 한 일
 
 - bilstm-disambiguation에 앞서 브랜치를 `candidate-segmentation`으로 변경
 
@@ -1151,18 +1151,18 @@ BiLSTM 모델에 맥락 정보를 추가하자.
     - 테스트함수로 `scripts/check_segmentation.py`도 구현
 
 
-### 남은 과제 (TDL)
+## 남은 과제 (TDL)
 
 - `roadmap.md` Phase 7로 이전 (2026-12-03). 위 항목들은 새 파이프라인의 재검증 토큰(`盛hi`, `降服ᄒᆞ려뇨`, `아라`, `몯`, `nawos`, `恭敬hwon`, `네`, `가`, `나`)으로 전환함
 
-## 2026-12-03
+# 2026-12-03
 
-### 2026년 12월 3일 회의 결과
+## 2026년 12월 3일 회의 결과
 
 - 후보 생성을 단계로 나눔: 1단계(수학적 분절) → 2단계(골드 형태소 기계적 매칭) → 3단계(규칙 사전)
 - 다음 주까지 2단계를 구현하고 3단계는 그때 판단함 (규칙은 언어마다 다를 수 있기 때문)
 
-### 오늘 한 일
+## 오늘 한 일
 
 - `scripts/check_segmentation.py`가 토큰을 명령줄 인자로 받도록 변경 (`--limit`으로 출력 개수 조절)
     - 예: `python scripts/check_segmentation.py moyngkonwoni` → 12자라 분절 2048개 (2^11)
@@ -1170,7 +1170,7 @@ BiLSTM 모델에 맥락 정보를 추가하자.
 - `annotation_15c.jsonl`에서 `/LEM` 표지가 빠진 8줄을 찾음 (`귀와` `kwi/COM-wa/COM`, `나도` `na/PRON.1SG-two/POST` 등). 수정은 다음 작업
 - `roadmap.md`를 새 파이프라인 기준으로 재작성
 
-### 결정 사항
+## 결정 사항
 
 - **2단계 파싱은 첫 조각(렘마 자리)을 골드로 검사하지 않고 나머지 조각만 골드 접미사와 맞춘다.**
     - 이유: 골드 토큰의 약 5분의 1은 렘마가 골드에 한 번만 나옴. 렘마까지 검사하면 `moyngko`가 골드에 없을 때 `moyngkonwoni`의 정답 후보가 사라짐
@@ -1189,7 +1189,50 @@ BiLSTM 모델에 맥락 정보를 추가하자.
 - **함수 이름은 접두어로 역할을 드러낸다**: `load_`(파일 읽기), `extract_`(골드에서 사전 추출), `generate_`(BiLSTM용 후보 전부), `suggest_`(사람용 소수 후보), `tag_`, `build_`, `is_`
 - **문서 역할을 나눈다**: DEVLOG는 한 일과 이유가 붙은 결정, `roadmap.md`는 계획과 열린 질문, `design.md`는 구현된 것만
 
-## 2026-12-04
+# 2026-12-04
 
-### 오늘 한 일
-- 15세기 annotation 파일(annotation_15c.jsonl)의 어노테이션 오류 수정
+## 오늘 한 일
+
+- `annotation_15c.jsonl`에서 `/LEM` 표지가 빠진 8줄을 고침 (`f65233d`)
+    - 예: `귀와` `kwi/COM-wa/COM` → `kwi/N/LEM-wa/COM`, `나도` `na/PRON.1SG-two/POST` → `na/PRON.1SG/LEM-two/POST`, `엇던` `esten/WH` → `esten/WH/LEM`
+- 이름 변경 1/5: `annotation_data` → `annotation_dir`, `annotation_file` → `annotation_path`, `_resolve_annotation_data` → `resolve_annotation_path` (`b9bc8fc`). CLI 플래그 `--annotation-data`는 그대로
+- 이름 변경 중 `test_candidate_generator.py`가 패키지 안에 있는 것을 발견
+
+## 결정 사항
+
+- `忽然히`는 활용형을 분리하지 않는 비분절 분석으로 적음: `忽然hi/V.CH/ADVZ/LEM`
+- 파손 글자가 있는 `□□`, `버서□`는 건너뜀 처리하지 않고 `/UNK/LEM` 정답으로 남김: `□□/UNK/LEM`, `pese□/UNK/LEM`
+
+# 2026-12-06
+
+## 오늘 한 일
+
+- 이름 변경 2/5~4/5 (동작 변경 없음)
+    - 사전 변수: `lexicon` → `lemma_lexicon`, `infl_decomp` → `suffix_chains`, `pos_to_allowed_morphemes` → `allowed_suffixes_by_pos` (`588270d`)
+    - 골드 읽기 함수: `load_lemma_lexicon` → `extract_lemma_lexicon` 등 (`919ffea`)
+    - 어노테이션 함수: `candidate_generator` → `suggest_annotation_candidates`, `has_known_parse` → `is_covered_by_gold` 등 (`31ed06c`)
+- 어노테이션 모드를 실제로 시작해 후보가 정상으로 뜨는 것을 확인함 (`ᄀᆞ초` → `koch/V/LEM-wo/ADVZ` 등)
+
+## 이름 변경 중 발견한 문제 (아직 고치지 않음, `roadmap.md`에 정리)
+
+- `candidate_mining_legacy.py`는 존재하지 않는 함수(`extract_infl_from_gold`, `split_lem_infl`)를 가져와서 import할 수 없고, 어디서도 쓰이지 않음
+- `is_covered_by_gold()`(구 `has_known_parse`)는 호출처가 없음. 로드맵 Phase 4에 완료로 적혀 있던 건너뛰기는 구현되어 있지 않았음
+- `test_candidate_generator.py`는 `allowed_suffixes_by_pos`를 넘기지 않아 `TypeError`. 이름 변경 전부터 있던 문제
+- `run_bilstm_demo.py`는 `tag_tokens()`의 키워드 인자가 어긋나 실행되지 않음 (재작성 예정)
+
+# 2026-12-07
+
+## 12월 7일 회의 결과
+
+- BiLSTM 입력은 학습 때 이웃 토큰 n개의 골드 + 해당 토큰의 기계적 후보형들 + 이웃 n개의 골드. 코퍼스 경계를 넘는지는 매개변수로 제어
+- 3단계 파싱(규칙)은 형태음운적 변이는 보류하고 형태가 바뀌지 않는 것만 태그 수준에서 기술하는 방향
+- 이상아 교수님께 넘길 수 있도록 간단한 매뉴얼을 쓰고, 후보 생성 함수는 텍스트를 받아 후보 목록을 돌려주는 형태로 정리. 다음 회의는 12-14 또는 12-17
+
+## 오늘 한 일
+
+- 이름 변경 5/5: `load_bilstm_artifacts` → `load_bilstm_model_and_vocab`, `build_annotated_examples` → `build_training_examples` (`0ba50d6`)
+- `roadmap.md`를 이름 변경 완료와 정리 항목 기준으로 갱신 (`cc62368`)
+- `extract_suffix_lexicon`: `allowed_suffixes_by_pos`에서 접미사 사전을 만듦 (`25a3572`)
+    - 골드로 표면형 171개, 태그된 조각 230개. 예: `ni` → `{ni/ASS, ni/CONN}`, `i`는 태그 6가지
+    - 점검 스크립트 `scripts/check_suffix_lexicon.py`
+- 점검 스크립트 실행 시간 약 21초 중 `import torch`가 약 20초이고, 새 함수는 0.000초, 골드 읽기는 0.03초임을 확인
