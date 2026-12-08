@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import pickle
 import re
 import unicodedata
 from itertools import product
@@ -333,14 +334,15 @@ def load_bilstm_model_and_vocab(
             vocab = json.load(f)
         model = CandidateScorer(vocab_size=len(vocab))
         model.load_state_dict(torch.load(model_path))
-        model.eval()
-        input(
-            f"[INFO] BiLSTM 모델/vocab 로딩 성공:\n\tmodel_parameter: {model_parameter}\n\t{model_path}\n\t{vocab_path}"
-        )
-        return model, vocab
-    except Exception as e:  # noqa: BLE001
+    except (OSError, ValueError, RuntimeError, EOFError, pickle.UnpicklingError) as e:
         input(f"[WARN] BiLSTM 모델/vocab 로딩 실패: {e}. 규칙 기반으로 대체합니다.")
         return None, None
+
+    model.eval()
+    input(
+        f"[INFO] BiLSTM 모델/vocab 로딩 성공:\n\tmodel_parameter: {model_parameter}\n\t{model_path}\n\t{vocab_path}"
+    )
+    return model, vocab
 
 
 def tag_tokens(
