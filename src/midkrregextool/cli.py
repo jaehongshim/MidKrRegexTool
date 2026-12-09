@@ -763,18 +763,17 @@ def run_annotation(args: CLIArgs) -> None:
         f"[TIMING] build_source_contexts {file_path.name}: {time.perf_counter() - t_build_adjacent_context:.3f}s"
     )
 
-    # Coverage measurement
+    # Coverage measurement: a token is covered when its first candidate has a
+    # lemma that is in the gold lexicon (an unknown lemma is tagged /UNK).
 
     total_tokens = 0
     covered_tokens = 0
 
     for tok in all_tokens:
         total_tokens += 1
-        if tok.tagged_form:
-            if tok.tagged_form.endswith("/INFL") or (
-                tok.tagged_form.endswith("NO-TAGGED_FORM")
-            ):
-                continue
+        if tok.tagged_form and not (
+            "/UNK" in tok.tagged_form or tok.tagged_form.endswith("/NO-TAGGED-FORM")
+        ):
             covered_tokens += 1
 
     if total_tokens > 0:
