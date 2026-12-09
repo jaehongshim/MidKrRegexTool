@@ -77,7 +77,6 @@ Done: gold fix, segmentation (Stage 1), renaming, suffix dictionary, gold piece 
 
 - ⬜ Annotation mode: for unknown lemmas, show the inferred POS set in one line (e.g. `moyngko/{V|A}/LEM-...`)
 - ⬜ Stop generating candidates at a cap (value from Sangah Lee; known-lemma candidates already come first)
-- ⬜ Update `design.md`: it still describes the old tagging and a `has_known_parse` skip logic that was never implemented
 
 ### Cleanup (small, any time)
 
@@ -111,6 +110,7 @@ Done: BiLSTM re-ranking with `tagged_candidates[0]` as fallback, two-pass `tag_t
 - Bigram / n-gram annotation and search (shelved; keep `annotate()`'s bigram branch): skip criteria, regex input, morpheme-level tagging of results, hits at the end of a context
 - Searching by morphological tags or tag sequences
 - A relabeling session to give finer POS to `/LEM`-only tagged tokens
+- Input format: the `.txt` / `.xml` layout, and what `is_note` and `sent_type` mean, come from the current data and not from the file types. Let users describe their own format, for example in a preamble file given as an extra input.
 - Remote compute (VS Code Remote Window / SSH / GPU) if local training becomes a bottleneck
 
 ---
