@@ -158,7 +158,7 @@ def build_parser() -> argparse.ArgumentParser:
         type=str,
         default=None,
         choices=["c", "m"],
-        help="Specify the model unit: 'c' for character-based or 'm' for model-based.",
+        help="Specify the model unit: 'c' for character-based or 'm' for morpheme-based.",
     )
     p.add_argument(
         "--print-tokens",
@@ -271,7 +271,7 @@ def parse_cli_args(args: list[str] | None) -> CLIArgs:
 
     while not model_parameter and not corpus_list:
         model_parameter = input(
-            "Specify the model unit: 'c' for character-based or 'm' for model-based: "
+            "Specify the model unit: 'c' for character-based or 'm' for morpheme-based: "
         )
 
         if model_parameter not in ["m", "c"]:
