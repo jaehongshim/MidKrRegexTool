@@ -703,21 +703,7 @@ def annotate(
                     else:
                         yale = token_yale
 
-                        prev_token = None
-                        if token_lookup is not None:
-                            prev_token = token_lookup.get(
-                                (token.source_id, token.token_index - 1)
-                            )
-
-                        aux_context = False
-                        if prev_token and prev_token.tagged_form:
-                            if "/V" in prev_token.tagged_form and (
-                                "/LEM-a/" in prev_token.tagged_form
-                                or "/LEM-e/" in prev_token.tagged_form
-                            ):
-                                aux_context = True
-
-                        cache_key = (yale, aux_context)
+                        cache_key = yale
 
                         if cache_key in candidate_cache:
                             candidates = candidate_cache[cache_key]

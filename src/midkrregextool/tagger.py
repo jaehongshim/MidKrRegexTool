@@ -301,7 +301,7 @@ def tag_tokens(
         candidates = generate_tagging_candidates(
             token.yale, lemma_lexicon, suffix_lexicon
         )
-        token.tagged_candidates = candidates or [f"{token.yale}/NO-TAGGED_FORM"]
+        token.tagged_candidates = candidates or [f"{token.yale}/NO-TAGGED-FORM"]
 
     for i, token in enumerate(tokens):
         if model is not None and vocab is not None and len(token.tagged_candidates) > 1:
