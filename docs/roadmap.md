@@ -1,6 +1,9 @@
-<!-- Last updated: 2026-12-08 -->
+<!-- Last updated: 2026-12-09 -->
 
 # Roadmap: Pipeline-oriented Refactoring & Feature Expansion
+
+Where to look: what was done → `DEVLOG.md`; what is planned → this file; what is implemented → `design.md`.
+Each phase shows a `Done:` summary and its open items. The full list of completed items is folded at the bottom.
 
 ## Overall goal
 Gradually refactor the system into a clear, modular pipeline  
@@ -11,8 +14,6 @@ inflectional morphology (beyond a flat `/INFL` label).
 ## Current focus
 **Phase 7** (candidate generation redesign) on `candidate-segmentation`.
 Phase 8 (BiLSTM) resumes on `bilstm-disambiguation` after Phase 7.
-
-Each phase shows a `Done:` summary and only its open items. The full list of completed items is folded at the bottom.
 
 ---
 
@@ -34,7 +35,7 @@ Done: analysis separated from the interactive UI (`annotation.py`), annotation l
 
 ## Phase 3. Morphological Analysis Expansion ✅
 
-Done: stem + ordered inflectional morpheme chains, `gold_morph` format in JSONL, morpheme-level lexicon from annotation data (`suffix_chains`, `allowed_suffixes_by_pos`), learned suffix decomposition. In Phase 7 the tagging pipeline stops using whole-suffix-chain lookup; annotation mode keeps it.
+Done: stem + ordered inflectional morpheme chains, `gold_morph` format in JSONL, morpheme-level lexicon from annotation data, learned suffix decomposition.
 
 No open items.
 
@@ -44,8 +45,7 @@ No open items.
 
 Done: re-annotation prevention, candidate caching, timing instrumentation.
 
-- ⬜ Skip tokens already covered by gold. `is_covered_by_gold()` (formerly `has_known_parse`) has no caller; `annotation_sort_key()` only reorders tokens. Decide: restore skipping or drop the function.
-- ⬜ Unknown-lemma tokens: propose `stem/{POS|POS}/LEM-suffixes`, with the POS set inferred from the known suffix (see Phase 7)
+- ⬜ Skip tokens already covered by gold (an earlier version was never called and has been removed)
 
 ---
 
@@ -53,8 +53,7 @@ Done: re-annotation prevention, candidate caching, timing instrumentation.
 
 Done: `--print-corpus` mode, coverage display in annotation mode.
 
-- ⬜ Collect and rank tokens whose only analysis has a `/UNK` lemma, or that contain suffix pieces absent from gold
-- ⬜ Export them to guide further annotation
+- ⬜ Collect and rank tokens with an unknown (`/UNK`) lemma or with suffix pieces absent from gold, and export them to guide annotation
 
 ---
 
@@ -63,7 +62,6 @@ Done: `--print-corpus` mode, coverage display in annotation mode.
 - ⬜ Fix word-final boundary issue in monogram searches
 - ⬜ Improve handling of Unicode input by automatically providing PUA mappings
 - ⬜ Visualize progress when tagging very large corpora
-- ⬜ (Future) Enable searching by morphological tags or tag sequences
 
 ---
 
@@ -71,49 +69,28 @@ Done: `--print-corpus` mode, coverage display in annotation mode.
 
 Branch: `candidate-segmentation` · Meetings: 2026-11-12, 2026-12-03, 2026-12-07
 
-```
-Token.yale
-  → Stage 1: all 2^(n-1) segmentations, no tags      (candidate_segmentation.py)
-  → Stage 2: consume pieces with gold; drop partial  (tagger.py)
-  → Stage 3: tag-level rules (optional, deferred)
-  → BiLSTM picks the most probable candidate
-```
+Pipeline: Stage 1 segmentation → Stage 2 gold piece matching → Stage 3 tag-level rules (deferred) → BiLSTM. Decisions and reasons: `DEVLOG.md` (2026-12-03). Annotation mode keeps its own short candidate list for humans.
 
-Annotation mode keeps its own constrained candidates for human annotators.
-Design decisions and reasons: see `DEVLOG.md` (2026-12-03).
-
-Done: gold fix, Stage 1 (segmentation), renaming for clarity, suffix dictionary, Stage 2 (gold piece matching), and two fixes (`except` in `load_bilstm_model_and_vocab()`, `TypeError` in search and print modes). Commit hashes are in the full list at the bottom; check scripts are in `scripts/`.
+Done: gold fix, segmentation (Stage 1), renaming, suffix dictionary, gold piece matching (Stage 2) connected to `tag_tokens()`, old candidate code removed. BiLSTM selection is off in the CLI until the new model arrives.
 
 ### Tasks (one item = one commit)
 
 - ⬜ Annotation mode: for unknown lemmas, show the inferred POS set in one line (e.g. `moyngko/{V|A}/LEM-...`)
-- ⬜ Hand over to Sangah Lee (next meeting: 12-14 or 12-17): a short manual and a function that takes a Yale token and returns the candidate list. `generate_tagging_candidates()` also needs the two dictionaries, so a thin function that loads them once and reuses them is needed. 
-- ⬜ Generate candidates in priority order (known lemmas first, then `/UNK`) and stop at a cap, instead of building every candidate and filtering. 
-- ⬜ Write a script that measures, on unseen documents (split by `source_id`), how often the gold analysis is among the candidates and how many candidates a token gets. Start from corpus tokens (`parse_file` → `attach_yale`), not from the `token` field of the gold file (it is NFC-normalized, so its Chinese characters differ from `token.yale`).
-- ⬜ Connect `generate_tagging_candidates()` to `tag_tokens()` (after the cap value and order are settled)
-- ⬜ Remove replaced code in `tagger.py`: `analyze_yale()`, `_segmented_chain_allowed()`, `infl_from_tagged_form()`, its `CATEGORY_CHANGERS`; drop the arguments `cli.py` no longer needs to pass to `tag_tokens()`. This also removes the set-literal text such as `{'一切/N.CH'}/LEM` that `analyze_yale()` currently puts into `tagged_form`.
-- ⬜ Update `design.md` (also fix: the skip logic of `is_covered_by_gold()`, formerly `has_known_parse`, is not implemented)
+- ⬜ Stop generating candidates at a cap (value from Sangah Lee; known-lemma candidates already come first)
+- ⬜ Update `design.md`: it still describes the old tagging and a `has_known_parse` skip logic that was never implemented
 
 ### Cleanup (small, any time)
 
-- Dead code: delete `candidate_mining_legacy.py` (cannot be imported, unused) and `is_covered_by_gold()` (no caller).
 - Move `test_candidate_generator.py` to `scripts/` (`parents[1]`; pass `allowed_suffixes_by_pos`, now a `TypeError`).
-- `cli.py`: drop the `annotation_data = args.annotation_data` alias; use `resolve_annotation_path()` for the three copies of the path. `annotation.py`: `load_gold_morph_by_surface()` is called twice in a row. Leftover names: `adjacent_contexts`, `annotated_keys`, `annotated_examples`.
+- Remove duplicates: the `annotation_data = args.annotation_data` alias and three copies of the annotation file path in `cli.py` (use `resolve_annotation_path()`); `load_gold_morph_by_surface()` called twice in a row; leftover names `adjacent_contexts`, `annotated_keys`, `annotated_examples`.
 - Errors: `extract_suffix_chains()` lacks a `None` guard and has a broad `except`; `extract_lemma_lexicon()` quietly returns a partial dictionary on JSON errors (keep that only for a missing file).
 - Speed and warnings: import `torch` only where the BiLSTM is used (about 20 s per run); `torch.load(..., weights_only=True)`.
 
 ### Open questions
 
-- **Chinese-character tokens:** fold a run of Chinese characters into one piece? Fate of `label_han()`.
-- **`/UNK` lemmas:** assign POS probabilistically later in the pipeline. Also decide whether a lemma that is in the dictionary with another POS gets a `/UNK` candidate too (gold `ney/PRON.2SG/LEM`, but the dictionary has only `ney/PRON.2SG.GEN`, so the gold analysis is never produced); it enlarges the candidate set.
-- **Stage 3 (12-07 meeting):** morphophonological variants are postponed; rules for forms that do not change are written at the tag level, possibly accepting only chains attested in the training data (a gold transition table instead of POS-based allowed sets). Optional user-supplied rule dictionary (json/txt) is still open.
-- **Gold readers:** merge into one `gold.py`? (separate commit)
-
-
-
-### Regression tokens
-
-Rerun now that Stage 2 works (the script takes Yale input; old problems are in `DEVLOG.md`, 2026-10-26 and 2026-12-02): `盛hi`, `降服ᄒᆞ려뇨`, `아라`, `몯`, `nawos`, `恭敬hwon`, `네`, `가`, `나`.
+- **Chinese-character tokens:** fold a run of Chinese characters into one piece? Fate of `label_han()` (an unseen Chinese word now gets `/UNK` instead of `N.CH` / `V.CH`).
+- **`/UNK` lemmas:** assign POS probabilistically later; and whether a lemma known with another POS (`ney`) also gets a `/UNK` candidate.
+- **Stage 3 (12-07 meeting):** only forms that do not change, written at the tag level, possibly accepting only chains seen in the training data; morphophonological variants are postponed.
 
 ---
 
@@ -123,34 +100,18 @@ Branch: `bilstm-disambiguation`
 
 Done: BiLSTM re-ranking with `tagged_candidates[0]` as fallback, two-pass `tag_tokens()` with separate forward/backward LSTMs, context integration (`sent_type`-aware neighbors, `<SEP>/<BOS>/<EOS>`, window `n`), `evaluate_model()`.
 
-- ⬜ Investigate the accuracy drop after context integration (hypotheses in `DEVLOG.md`; verify status first)
-- ⬜ Change the BiLSTM input to the 12-07 format: at training, previous `n` gold tokens + the token's mechanical candidates + next `n` gold tokens; whether the context may cross corpus boundaries is a parameter.
-- ⬜ Decide the neighbor context at inference. Untagged text has no gold, so inference neighbors must be candidates; this differs from training and from the earlier decision to keep both conditions the same (neighbors from `tagged_candidates[0]`).
-- ⬜ Rewrite `run_bilstm_demo.py` for the new pipeline (broken by the renames: old keyword names, `annotation_data=`)
-- ⬜ Retrain and re-evaluate once Phase 7 changes the candidates
+- ⬜ Hand the new BiLSTM to Sangah Lee: the 12-07 input format (previous/next `n` gold tokens + the token's candidates; line-boundary and context-size parameters), the neighbor context at inference (untagged text has no gold), the training script `run_bilstm_demo.py`, retraining and evaluation, and the accuracy drop after context integration
+- ⬜ Turn BiLSTM selection back on when the new model arrives: pass `model`, `vocab`, `model_parameter` to `tag_tokens()` in the three modes of `cli.py`
 - ⬜ Fix `conllu.py` (return inside a for loop; off-by-one ID) before CoNLL-U export is used
-- ⬜ (Future) Remote compute if local training becomes a bottleneck
 
 ---
 
 ## Future
 
-- Bigram / n-gram annotation and search: shelved. Keep `annotate()`'s bigram branch; new candidate generation takes one token as its unit, so it can extend to token pairs later.
-  - Bigram skip criteria (analytic constructions)
-  - Improve bigram regex pattern UX
-  - Morpheme-level tagging for bigram search results
-  - Ignore bigram hits where the first token is the last word in its context
-
----
-
-## Notes
-
-- Completed items are summarized in each phase's `Done:` line; the full list is folded at the bottom, so open items stay easy to see.
-- Each phase is designed to be commit-friendly and independently testable.
-- The roadmap prioritizes pipeline clarity and research-driven extensibility over short-term feature additions.
-- `/LEM`-only tagged tokens will eventually require a dedicated relabeling session to attach finer-grained POS information.
-- Function name prefixes: `load_` reads a file, `extract_` builds a dictionary from gold, `generate_` makes all candidates (for BiLSTM), `suggest_` makes few candidates (for humans), `tag_` attaches tags, `build_` makes training material, `is_` returns bool.
-- Documents: `DEVLOG.md` records only work actually done and decisions with reasons; plans and open questions live here; `design.md` describes only what is implemented.
+- Bigram / n-gram annotation and search (shelved; keep `annotate()`'s bigram branch): skip criteria, regex input, morpheme-level tagging of results, hits at the end of a context
+- Searching by morphological tags or tag sequences
+- A relabeling session to give finer POS to `/LEM`-only tagged tokens
+- Remote compute (VS Code Remote Window / SSH / GPU) if local training becomes a bottleneck
 
 ---
 
@@ -192,6 +153,10 @@ Done: BiLSTM re-ranking with `tagged_candidates[0]` as fallback, two-pass `tag_t
 - ~~Stage 2: `tag_segmentation` and `generate_tagging_candidates` (Stage 1 + Stage 2; unseen lemma → `/UNK`)~~ (`3661ae1`, `scripts/check_tagging_candidates.py`)
 - ~~Narrow the broad `except Exception` in `load_bilstm_model_and_vocab()`~~ (`0a5bac6`)
 - ~~Search and print modes: pass `allowed_suffixes_by_pos` to `extract_suffix_chains()` (was `TypeError`)~~ (`6e0ccb2`)
+- ~~Connect Stage 2 to `tag_tokens()` (BiLSTM selection off in the CLI)~~ (`2b68f82`)
+- ~~Remove the old candidate generation code (`analyze_yale()`, `infl_from_tagged_form()`, `is_covered_by_gold()`, `candidate_mining_legacy.py`)~~ (`96321bb`)
+- ~~Count `/UNK` tokens as uncovered in the annotation coverage display~~ (`0e5ec67`)
+- ~~Remove the unused previous-token check from the annotation candidate cache~~ (`59a4425`)
 
 ### Phase 8
 - ~~Rule-based candidates re-ranked by BiLSTM; `tagged_candidates[0]` as fallback~~
