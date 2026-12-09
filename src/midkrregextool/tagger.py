@@ -19,8 +19,6 @@ from .bilstm import (
 from .candidate_segmentation import generate_segmentations
 from .model import Token
 
-CATEGORY_CHANGERS = {"NMLZ": "N", "COP": "COP"}
-
 
 def default_annotation_dir() -> Path:
     repo_root = Path(__file__).resolve().parents[2]
@@ -243,66 +241,6 @@ def label_han(yale: str) -> list[str, str]:
     return labeled_forms
 
 
-def analyze_yale(
-    yale: str,
-    lemma_lexicon: dict[str, str] | None = None,
-    suffix_chains: dict[str, list[str]] | None = None,
-) -> list[str]:
-
-    candidates = []
-
-    if not yale:
-        return []  # guard against missing yale
-
-    if not suffix_chains:
-        suffix_chains = {}
-
-    if not lemma_lexicon:
-        lemma_lexicon = dict()
-
-    lemma_list = sorted(lemma_lexicon.keys(), key=len, reverse=True)
-
-    # First, prefer exact surface lemma matches already present in the lemma_lexicon.
-    if yale in lemma_lexicon:
-        candidates.append(f"{lemma_lexicon[yale]}/LEM")
-
-    # Then check lemmas with restored material in parentheses.
-    # Ignore the parenthesized part only for surface matching.
-
-    # Gold 파일에서 추출한 lemma가 yale에 들어있는지 검사하고 yale에 일치하는 문자열이 있으면 나머지 부분을 굴절 어미로 초벌 태깅하여 candidates 리스트에 더하기
-    for lem in lemma_list:
-        surface_lem = re.sub(r"\([^)]*\)", "", lem)
-
-        if not surface_lem:
-            continue
-
-        if yale.startswith(surface_lem):
-            suffix = yale[len(surface_lem) :]
-
-            lem_pos = lemma_lexicon[lem]
-
-            if not suffix:
-                candidates.append(f"{lem_pos}/LEM")
-            if suffix in suffix_chains:
-                candidates.append(f"{lem_pos}/LEM-{suffix}/INFL")
-
-    # 한자를 포함하는 경우 기계적으로 태깅이 가능하도록 한자어 포함 여부를 검사
-    has_han = contains_han(yale)
-
-    # 만약 한자어를 포함하면 label_han의 규약에 따라 기계적으로 candidate 생성
-    if has_han:
-
-        labeled_forms = label_han(yale)
-
-        labeled_form = "-".join(labeled_forms)
-
-        labeled_form = labeled_form.strip("-")
-
-        candidates.append(labeled_form)
-
-    return list(dict.fromkeys(candidates))
-
-
 def load_bilstm_model_and_vocab(
     model_path: Path | None = None,
     vocab_path: Path | None = None,
@@ -365,8 +303,6 @@ def tag_tokens(
         )
         token.tagged_candidates = candidates or [f"{token.yale}/NO-TAGGED_FORM"]
 
-    pending_token_idx = []
-
     for i, token in enumerate(tokens):
         if model is not None and vocab is not None and len(token.tagged_candidates) > 1:
             (
@@ -386,49 +322,4 @@ def tag_tokens(
         else:
             token.tagged_form = token.tagged_candidates[0]
 
-    # post-adjustment
-
-    nominal_tag_re = re.compile(r"(/N(\.[A-Z]+)?|NMLZ)$")
-
-    def _has_nominal_tag(tagged_form: str | None) -> bool:
-        if tagged_form is None:
-            return False
-
-        for morph in tagged_form.split("-"):
-            if nominal_tag_re.search(morph):
-                return True
-        return False
-
-    for i in pending_token_idx:
-
-        # print(f"[DEBUG] pending token: {tokens[i].tagged_form}")
-        # print(f"\tNext token: {tokens[i+1].tagged_form}")
-
-        gen_context = False
-        if i + 1 >= len(tokens):
-            continue
-
-        if _has_nominal_tag(tokens[i + 1].tagged_form):
-            gen_context = True
-
-        if (
-            gen_context
-            and (tokens[i].tagged_form is not None)
-            and (
-                ("oy/DAT" in tokens[i].tagged_form)
-                or ("uy/DAT" in tokens[i].tagged_form)
-            )
-        ):
-            # print(f"[DEBUG] Original tag: {tokens[i].tagged_form}")
-            tokens[i].tagged_form = tokens[i].tagged_form.replace("/DAT", "/GEN")
-            # print(f"[DEBUG] New tag: {tokens[i].tagged_form}")
-
     return tokens
-
-
-def infl_from_tagged_form(tagged_form: str) -> str | None:
-    if not tagged_form:
-        return None
-    if "/LEM-" not in tagged_form or "/INFL" not in tagged_form:
-        return None
-    return tagged_form.split("/LEM-", 1)[1].split("/INFL", 1)[0]

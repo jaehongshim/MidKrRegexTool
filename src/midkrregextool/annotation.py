@@ -292,24 +292,6 @@ def _prompt_gold(
         print("[ERROR] Invalid input.")
 
 
-def is_covered_by_gold(
-    yale: str,
-    lemma_lexicon: dict[str, str],
-    suffix_chains: dict[str, list[str]],
-) -> bool:
-    for lem in lemma_lexicon:
-        if yale.startswith(lem):
-            rest = yale[len(lem) :]
-            if rest in suffix_chains:
-                return True
-    for rest in suffix_chains:
-        if yale.endswith(rest):
-            stem = yale[: -len(rest)]
-            if stem and stem in lemma_lexicon:
-                return True
-    return False
-
-
 def annotation_sort_key(
     token: Token,
     *,
@@ -974,7 +956,7 @@ def extract_suffix_chains(
     d: dict[str, list[str]] = {}
 
     """
-    - 정밀 태깅을 위해 analyze_yale()에서 만들어지는 활용 곡용 어미의 초벌태깅 결과에 골드 파일에서 추출한 활용/곡용 어미 조합을 짝지어은 사전을 리턴하는 함수
+    - 골드 파일에서 추출한 활용/곡용 어미 조합을, 어미 표면형별로 모은 사전을 리턴하는 함수
     - 예를 들어 `ᄒᆞ니라`라는 토큰의 어미 `nila/INFL`에 대해 골드로부터 `n/ADN.NFUT-i/N.DEP/COP-la/DECL`, `ni/ASS-la/DECL` 등을 짝지은 {"nila":["n/ADN.NFUT-i/N.DEP/COP-la/DECL","ni/ASS-la/DECL"]}를 돌려주게 됨.  
     """
     current_gm = None
