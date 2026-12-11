@@ -288,12 +288,13 @@ def load_bilstm_model_and_vocab(
 def tag_tokens(
     tokens: list[Token],
     *,
-    lemma_lexicon: dict[str, str],
+    lemma_lexicon: dict[str, set[str]],
     suffix_lexicon: dict[str, set[str]],
     model: CandidateScorer | None = None,
     vocab: dict[str, int] | None = None,
     model_parameter: str | None = None,
     n: int = 2,
+    cross_line: bool = True,
 ) -> list[Token]:
     """Enrich tokens with morphological tagging for downstream processing."""
 
@@ -308,9 +309,7 @@ def tag_tokens(
             (
                 left_context,
                 right_context,
-            ) = get_adjacent_words(
-                tokens, i, n
-            )  # 이 컨텍스트를 계속 쓸지 논의 필요함.
+            ) = get_adjacent_words(tokens, i, n, cross_line)
             token.tagged_form = predict_best_candidate(
                 token.tagged_candidates,
                 vocab,

@@ -21,6 +21,7 @@ def build_training_examples(
     tokens: list[Token],
     gold_lookup: dict[tuple[str, int], str],
     n: int,
+    cross_line: bool = False,
 ) -> list[dict]:
     """
     입력:
@@ -67,6 +68,8 @@ def build_training_examples(
         n: 좌우로 몇 개의 이웃 토큰을 문맥으로 가져올지 (get_adjacent_words()에
             그대로 전달됨). 이웃이 문서/문장 경계에 부딪혀 부족하면 "<BOS>"나
             "<EOS>"로 채워져서, 항상 길이 n짜리 리스트로 나온다.
+        cross_line: 이웃을 같은 문서 안에서 줄을 넘어 가져올지(True), 같은 줄(source_id가
+            같은 토큰)에서만 가져올지(False). get_adjacent_words()에 그대로 전달됨.
 
     출력:
         각 토큰마다, gold_lookup에 정답이 있고 그 정답이 tagged_candidates
@@ -110,7 +113,7 @@ def build_training_examples(
 
         gold_idx = token.tagged_candidates.index(gold_morph)
 
-        left_context, right_context = get_adjacent_words(tokens, i, n)
+        left_context, right_context = get_adjacent_words(tokens, i, n, cross_line)
 
         annotated_example = dict()
 
@@ -267,10 +270,22 @@ def get_adjacent_words(
     tokens: list[Token],
     i: int,
     n: int,
+    cross_line: bool = False,
 ) -> tuple[list[str], list[str]]:
+    """
+    tokens[i]의 앞뒤 이웃 n개의 첫 번째 후보를 문맥으로 돌려준다.
+
+    cross_line=True: 같은 문서(source_id의 콜론 앞, 예: 1447_석보상절6) 안이면
+        줄(28b:2)이 바뀌어도 이웃으로 가져온다.
+    cross_line=False: source_id가 완전히 같은 토큰(같은 줄)만 이웃으로 가져온다.
+    어느 쪽이든 anno 토큰은 anno끼리만 이웃이고, 본문 토큰은 anno를 건너뛴다.
+    이웃이 모자라면 <BOS>나 <EOS>로 채워 항상 길이 n이 된다.
+    """
     current = tokens[i]
 
     def _same_source(t) -> bool:
+        if cross_line:
+            return t.source_id.split(":", 1)[0] == current.source_id.split(":", 1)[0]
         return t.source_id.split(":", 1)[0] == current.source_id.split(":", 1)[0]
 
     def _walk(step: int) -> list[Token]:
