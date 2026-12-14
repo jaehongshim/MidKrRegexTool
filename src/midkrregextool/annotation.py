@@ -609,15 +609,10 @@ def annotate(
                         # inspected later). Not added to annotated_keys, so the
                         # token is still re-prompted in a future session.
                         skip_obj = {
-                            "period": period_tag,
                             "source_id": token.source_id,
                             "token_index": token.token_index,
-                            "token": token.unicode_form,
+                            "unicode_form": token.unicode_form,
                             "gold_morph": None,
-                            "sent_type": token.sent_type,
-                            "context": current_context,
-                            "prev_context": prev_context,
-                            "next_context": next_context,
                             "skipped": True,
                         }
                         f.write(json.dumps(skip_obj, ensure_ascii=False) + "\n")
@@ -625,15 +620,10 @@ def annotate(
                         continue
 
                     obj = {
-                        "period": period_tag,
                         "source_id": token.source_id,
                         "token_index": token.token_index,
-                        "token": token.unicode_form,
+                        "unicode_form": token.unicode_form,
                         "gold_morph": gold_morph,
-                        "sent_type": token.sent_type,
-                        "context": current_context,
-                        "prev_context": prev_context,
-                        "next_context": next_context,
                     }
 
                     f.write(json.dumps(obj, ensure_ascii=False) + "\n")
@@ -745,7 +735,6 @@ def annotate(
                 # Save an instance of bigram as a line in the jsonl annotation file.
                 # Use bigram as a key to avoid overlapping labeling
                 obj = {
-                    "period": period_tag,
                     "bigram": f"{a.unicode_form} {b.unicode_form}",
                     "gold_morph_a": gold_morph_a,
                     "gold_morph_b": gold_morph_b,
@@ -765,15 +754,13 @@ def annotate(
 
                     if side == "a":
                         obj_mono = {
-                            "period": period_tag,
-                            "token": a.unicode_form,
+                            "unicode_form": a.unicode_form,
                             "gold_morph": gold_morph_a,
                         }
                         token_gold_file[a.unicode_form] = gold_morph_a
                     else:
                         obj_mono = {
-                            "period": period_tag,
-                            "token": b.unicode_form,
+                            "unicode_form": b.unicode_form,
                             "gold_morph": gold_morph_b,
                         }
                         token_gold_file[b.unicode_form] = gold_morph_b
@@ -804,7 +791,7 @@ def load_gold_morph_by_surface(annotation_path: Path) -> dict[str, str]:
             except json.JSONDecodeError:
                 continue
 
-            token = obj.get("token")
+            token = obj.get("unicode_form")
             gold_morph = obj.get("gold_morph")
 
             if token and isinstance(gold_morph, str) and gold_morph:
@@ -875,14 +862,12 @@ def load_annotated_positions(annotation_path: Path) -> set[tuple[str, int]]:
             source_id = obj.get("source_id")
             token_index = obj.get("token_index")
             gold_morph = obj.get("gold_morph")
-            sent_type = obj.get("sent_type")
 
             if (
                 source_id is not None
                 and isinstance(token_index, int)
                 and isinstance(gold_morph, str)
                 and gold_morph
-                and sent_type
             ):
                 annotated_keys.add((source_id, token_index))
 
