@@ -51,7 +51,16 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from .tagger import resolve_annotation_path
+from .annotation import extract_allowed_suffixes_by_pos
+from .model import Token
+from .parser import parse_file
+from .tagger import (
+    extract_lemma_lexicon,
+    extract_suffix_lexicon,
+    resolve_annotation_path,
+    tag_tokens,
+)
+from .yale import attach_yale
 
 
 def extract_gold_lookup(
@@ -87,3 +96,28 @@ def extract_gold_lookup(
             gold_lookup[(source_id, token_index)] = gold_morph
 
     return gold_lookup
+
+
+def load_tagged_tokens(
+    corpus_path: Path,
+    period: int,
+    annotation_dir: Path,
+    encoding: str = "utf-8",
+) -> list[Token]:
+    """
+    코퍼스 파일 하나를 읽어서 후보가 채워진 토큰의 목록을 돌려준다.
+    """
+    tokens = parse_file(corpus_path, encoding=encoding, period=period)
+    tokens = attach_yale(tokens)
+
+    lemma_lexicon = extract_lemma_lexicon(period, annotation_dir=annotation_dir)
+    allowed_suffixes_by_pos = extract_allowed_suffixes_by_pos(annotation_dir, period)
+    suffix_lexicon = extract_suffix_lexicon(allowed_suffixes_by_pos)
+
+    tokens = tag_tokens(
+        tokens,
+        lemma_lexicon=lemma_lexicon,
+        suffix_lexicon=suffix_lexicon,
+    )
+
+    return tokens
