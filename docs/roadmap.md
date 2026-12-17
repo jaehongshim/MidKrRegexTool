@@ -13,7 +13,7 @@ inflectional morphology (beyond a flat `/INFL` label).
 
 ## Current focus
 **Phase 7** (candidate generation redesign) on `candidate-segmentation`.
-Phase 8 (BiLSTM) resumes on `bilstm-disambiguation` after Phase 7.
+Phase 8 (BiLSTM) resumes on `bilstm` after Phase 7.
 
 ---
 
@@ -93,9 +93,9 @@ Done: gold fix, segmentation (Stage 1), renaming, suffix dictionary, gold piece 
 
 ---
 
-## Phase 8. BiLSTM Disambiguation
+## Phase 8. BiLSTM Model Training
 
-Branch: `bilstm-disambiguation`
+Branch: `bilstm`
 
 Done: BiLSTM re-ranking with `tagged_candidates[0]` as fallback, two-pass `tag_tokens()` with separate forward/backward LSTMs, context integration (`sent_type`-aware neighbors, `<SEP>/<BOS>/<EOS>`, window `n`), `evaluate_model()`.
 
