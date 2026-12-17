@@ -3128,3 +3128,7 @@
 {"source_id": "1447_석보상절6:31b:3:kor", "token_index": 4, "unicode_form": "곳과", "gold_morph": "kwos/N/LEM-kwa/COM"}
 {"source_id": "1447_석보상절6:31b:3:kor", "token_index": 5, "unicode_form": "果實왜", "gold_morph": "果實/N.CH/LEM-wa/COM-y/NOM"}
 {"source_id": "1447_석보상절6:31b:3:kor", "token_index": 6, "unicode_form": "다", "gold_morph": "ta/ADV/LEM"}
+{"source_id": "1447_석보상절13:01a:2:kor", "token_index": 1, "unicode_form": "부톄", "gold_morph": "pwuthye/N/LEM-y/NOM"}
+{"source_id": "1447_석보상절13:01a:2:kor", "token_index": 2, "unicode_form": "王舍城", "gold_morph": "王舍城/N.CH/LEM"}
+{"source_id": "1447_석보상절13:01a:2:kor", "token_index": 3, "unicode_form": "耆闍堀山", "gold_morph": null, "skipped": true}
+{"source_id": "1447_석보상절13:01a:2:kor", "token_index": 4, "unicode_form": "中에", "gold_morph": "中/N.CH/LEM-ey/LOC"}
