@@ -43,10 +43,13 @@ def main() -> None:
                 rows.append(json.loads(line))
             except json.JSONDecodeError as e:
                 raise ValueError(f"[GOLD ERROR] line {line_no}: invalid JSON ({e})")
+    new_rows = []
+    for row in rows:
+        new_rows.append(rewrite_row(row))
 
     with open(args.path, "w", encoding="utf-8", newline="\n") as f:
         f.writelines(
-            json.dumps(rewrite_row(row), ensure_ascii=False) + "\n" for row in rows
+            json.dumps(new_row, ensure_ascii=False) + "\n" for new_row in new_rows
         )
 
     print(f"{len(rows)}줄을 다시 썼습니다: {args.path}")
