@@ -1366,3 +1366,29 @@ BiLSTM 모델에 맥락 정보를 추가하자.
     - 이유: 나머지 정보(이웃, 문장 유형, 줄 전체)는 코퍼스에서 읽은 `Token`에서 얻을 수 있음. 옛 `token`은 PUA가 아니라 NFC로 정규화된 유니코드 형태여서 `unicode_form`으로 이름을 바꿈
 - **줄 경계의 "줄"은 `source_id` 하나(원 코퍼스의 `<sent>` 한 줄)다.**
     - 이유: 원 코퍼스의 라인 하나를 컨텍스트 하나로 보려는 것
+
+# 2026-12-17
+
+## 오늘 한 일
+
+**BiLSTM 구현용 객체를 얻는 `pipeline.py`**
+- `extract_gold_lookup()` (`15b98e3`): 골드 파일에서 `(source_id, token_index)`를 열쇠로 하는 정답 사전을 돌려줌. 예: `gold_lookup[("1447_석보상절6:18a:2:kor", 4)]` → `pwuthye/N/LEM-y/COP-si/HON.SUBJ-ta/DECL` (`부톄시다`)
+- `load_tagged_tokens()` (`f857452`): 코퍼스 파일 하나를 읽어 `tagged_candidates`가 채워진 `Token` 목록을 돌려줌
+- `scripts/show_pipeline_objects.py` (`8b33e26`): 두 함수가 돌려주는 객체를 터미널에 보여 줌
+
+**`HXRW2320000612.xml`로 확인**
+- 토큰 3,575개, `gold_lookup` 항목 3,110개
+- 정답이 후보에서 차지하는 위치: `世尊이` 후보 7개 중 5번째, `象頭山애` 15개 중 1번째, `가샤` 91개 중 13번째
+
+**골드 파일**
+- `annotation_15c.jsonl`에 4줄 추가
+- `annotation_16c.jsonl`의 14줄을 비움. 옛 기준으로 작성된 것이고 양이 많지 않았음
+
+**브랜치 정리**
+- `candidate-segmentation`을 `main`에 합치고(`765bb37`, Fast-forward), `main`을 `bilstm-disambiguation`에 합침. 상아가 `bilstm-disambiguation`에서 BiLSTM 작업을 시작할 수 있음
+- `data/corpus/`를 `.gitignore`에 추가 (`46d5c24`). 말뭉치 약정서가 원문의 복제와 배포를 금하고 있어서 코퍼스 파일은 저장소에 올리지 않음. 시험용 코퍼스는 `data/corpus/test/`에 둠
+
+## 결정 사항
+
+- **레마 렉시콘과 서픽스 렉시콘을 training corpus로부터만 만들 수 있도록 리팩터링한다.** 이 리팩터링은 `candidate-segmentation`에서 하고, 끝나면 상아가 작업하는 `bilstm-disambiguation`에 추가로 합친다.
+    - 이유: 지금은 두 렉시콘을 골드 전체로 만들어서, 시험용 토큰의 정답 조각도 렉시콘에 들어 있음. 그러면 `tagged_candidates` 안에 정답이 항상 들어 있게 되어, 실제 코퍼스에서보다 시험 코퍼스에서 모델 성능이 과도하게 좋게 측정될 수 있음
