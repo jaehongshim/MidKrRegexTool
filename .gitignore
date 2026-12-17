@@ -10,3 +10,6 @@ results.txt
 
 # legacy file
 data/annotation/legacy/
+
+# Corpus files (the licence does not allow redistribution)
+data/corpus/
