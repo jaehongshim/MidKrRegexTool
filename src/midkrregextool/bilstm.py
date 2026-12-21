@@ -329,17 +329,26 @@ def split_train_test(
     annotated_examples: list[dict],
     test_ratio: float = 0.2,
     seed: int | None = None,
+    test_source_ids: set[str] | None = None,
 ) -> tuple[list[dict], list[dict]]:
     """
     source_id 단위로 문서를 먼저 나눈 뒤, 각 문서에 속한 예시를 통째로 train 또는 test로 보낸다. (같은 문서가 train/test에 걸쳐 섞이는 것을 방지)
+
+    test_source_ids를 주면 그 집합에 속한 source_id의 예시가 test가 되고, test_ratio와 seed는
+    쓰이지 않는다. pipeline.extract_test_source_ids()가 돌려준 집합을 렉시콘을 만들 때
+    (exclude_source_ids)와 여기에 같이 넘기면 둘의 나누기가 같아진다.
+    주지 않으면(None) 예시의 source_id를 test_ratio와 seed로 섞어서 나눈다.
     """
-    source_ids = sorted({ex["source_id"] for ex in annotated_examples})
+    if test_source_ids is not None:
+        test_ids = test_source_ids
+    else:
+        source_ids = sorted({ex["source_id"] for ex in annotated_examples})
 
-    rng = random.Random(seed)
-    rng.shuffle(source_ids)
+        rng = random.Random(seed)
+        rng.shuffle(source_ids)
 
-    n_test = max(1, int(len(source_ids) * test_ratio))
-    test_ids = set(source_ids[:n_test])
+        n_test = max(1, int(len(source_ids) * test_ratio))
+        test_ids = set(source_ids[:n_test])
 
     train_examples = [
         ex for ex in annotated_examples if ex["source_id"] not in test_ids
