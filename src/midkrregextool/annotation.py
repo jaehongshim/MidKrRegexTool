@@ -981,7 +981,9 @@ def extract_suffix_chains(
 
 
 def extract_allowed_suffixes_by_pos(
-    annotation_dir: Path, period: int | str | None = None
+    annotation_dir: Path,
+    period: int | str | None = None,
+    exclude_source_ids: set[str] | None = None,
 ) -> dict[str, set[str]]:
     allowed_suffixes_by_pos: dict[str, set[str]] = {}
 
@@ -1049,6 +1051,9 @@ def extract_allowed_suffixes_by_pos(
         with open(annotation_path, encoding="utf-8") as f:
             for raw in f:
                 obj = json.loads(raw)
+
+                if exclude_source_ids and obj.get("source_id") in exclude_source_ids:
+                    continue
 
                 for k in ("gold_morph", "gold_morph_a", "gold_morph_b"):
                     m = obj.get(k)

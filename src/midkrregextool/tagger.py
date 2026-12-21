@@ -46,7 +46,10 @@ def _period_tag(period: int | str | None) -> str | None:
 
 
 def extract_lemma_lexicon(
-    period: int | str | None = None, *, annotation_dir: Path
+    period: int | str | None = None,
+    *,
+    annotation_dir: Path,
+    exclude_source_ids: set[str] | None = None,
 ) -> dict[str, set[str]]:
 
     def _assign_pos(form_pos: str) -> tuple[str, str]:
@@ -108,6 +111,12 @@ def extract_lemma_lexicon(
                     obj = json.loads(raw)
 
                     if not obj:
+                        continue
+
+                    if (
+                        exclude_source_ids
+                        and obj.get("source_id") in exclude_source_ids
+                    ):
                         continue
 
                     for k in ("gold_morph", "gold_morph_a", "gold_morph_b"):
