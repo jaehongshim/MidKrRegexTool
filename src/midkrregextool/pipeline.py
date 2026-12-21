@@ -49,6 +49,7 @@
 from __future__ import annotations
 
 import json
+import random
 from pathlib import Path
 
 from .annotation import extract_allowed_suffixes_by_pos
@@ -121,3 +122,45 @@ def load_tagged_tokens(
     )
 
     return tokens
+
+
+def extract_test_source_ids(
+    period: int | str,
+    annotation_dir: Path,
+    test_ratio: float = 0.2,
+    seed: int | None = 123,
+) -> set[str]:
+    """
+    골드 파일의 줄들을 학습용과 시험용으로 나누고, 시험용 줄의 source_id 집합을 돌려준다.
+
+    period, annotation_dir  어느 골드 파일을 읽는지 (extract_gold_lookup과 같음)
+    test_ratio              나누는 단위 중 시험용으로 뗄 비율 (기본 0.2)
+    seed                    섞는 방법. 같은 값이면 언제나 같은 집합이 나온다 (기본 123)
+
+    돌려주는 것: {"1447_석보상절6:28b:2:kor", ...}  (시험용 줄의 source_id)
+
+    나누는 단위는 source_id 하나(코퍼스의 <sent> 한 줄)이다. 다른 단위(예: 문서)로
+    나누어야 하면 이 함수를 확장한다. source_id의 모양은 코퍼스마다 다를 수 있어서
+    지금은 그 모양에 기대지 않는다.
+
+    이 집합을 렉시콘을 만드는 함수(exclude_source_ids)와 학습/시험을 나누는 함수에 같이
+    넘기면, 시험용 줄의 레마와 접미사가 렉시콘에 섞이지 않는다.
+    골드가 달린 줄만 나눈다.
+    """
+    annotation_path = resolve_annotation_path(annotation_dir, period)
+
+    source_ids = set()
+    with open(annotation_path, encoding="utf-8") as f:
+        for line in f:
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            if row.get("source_id") is None or not row.get("gold_morph"):
+                continue
+            source_ids.add(row["source_id"])
+
+    source_ids = sorted(source_ids)
+    rng = random.Random(seed)
+    rng.shuffle(source_ids)
+    n_test = max(1, int(len(source_ids) * test_ratio))
+    return set(source_ids[:n_test])
