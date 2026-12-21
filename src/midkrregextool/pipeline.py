@@ -104,15 +104,39 @@ def load_tagged_tokens(
     period: int,
     annotation_dir: Path,
     encoding: str = "utf-8",
+    exclude_source_ids: set[str] | None = None,
 ) -> list[Token]:
     """
-    코퍼스 파일 하나를 읽어서 후보가 채워진 토큰의 목록을 돌려준다.
+    코퍼스 파일 하나를 읽어서, 후보(tagged_candidates)가 채워진 Token의 목록을 돌려준다.
+
+    corpus_path         코퍼스 파일 하나 (.xml)
+    period              세기 (예: 15)
+    annotation_dir      골드 파일이 들어 있는 폴더 (예: data/annotation)
+    encoding            파일 인코딩 (기본 utf-16)
+    exclude_source_ids  후보를 만드는 렉시콘(레마, 접미사)을 만들 때 읽지 않을 골드의 줄.
+                        기본값(None)이면 골드 전체로 만든다.
+                        extract_test_source_ids()가 돌려준 집합을 넣으면, 시험용 줄의
+                        레마와 접미사는 렉시콘에 들어가지 않는다.
+
+    돌려주는 것: list[Token]. 각 토큰의 값은 점으로 꺼낸다.
+        token.yale, token.tagged_candidates 등 (필드 목록은 model.py의 Token)
+
+    gold_lookup(extract_gold_lookup)은 이 인자와 상관없이 골드 전체를 담는다.
+    시험용 토큰의 정답도 필요하기 때문이다.
     """
     tokens = parse_file(corpus_path, encoding=encoding, period=period)
     tokens = attach_yale(tokens)
 
-    lemma_lexicon = extract_lemma_lexicon(period, annotation_dir=annotation_dir)
-    allowed_suffixes_by_pos = extract_allowed_suffixes_by_pos(annotation_dir, period)
+    lemma_lexicon = extract_lemma_lexicon(
+        period,
+        annotation_dir=annotation_dir,
+        exclude_source_ids=exclude_source_ids,
+    )
+    allowed_suffixes_by_pos = extract_allowed_suffixes_by_pos(
+        annotation_dir,
+        period,
+        exclude_source_ids,
+    )
     suffix_lexicon = extract_suffix_lexicon(allowed_suffixes_by_pos)
 
     tokens = tag_tokens(
