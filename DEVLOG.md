@@ -1387,6 +1387,7 @@ BiLSTM 모델에 맥락 정보를 추가하자.
 **브랜치 정리**
 - `candidate-segmentation`을 `main`에 합치고(`765bb37`, Fast-forward), `main`을 `bilstm-disambiguation`에 합침. 상아가 `bilstm-disambiguation`에서 BiLSTM 작업을 시작할 수 있음
 - `data/corpus/`를 `.gitignore`에 추가 (`46d5c24`). 말뭉치 약정서가 원문의 복제와 배포를 금하고 있어서 코퍼스 파일은 저장소에 올리지 않음. 시험용 코퍼스는 `data/corpus/test/`에 둠
+- `bilstm-disambiguation`을 `bilstm`으로 이름을 바꿈 (`0365e52`)
 
 ## 결정 사항
 
