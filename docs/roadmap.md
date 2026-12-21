@@ -1,4 +1,4 @@
-<!-- Last updated: 2026-12-09 -->
+<!-- Last updated: 2026-12-21 -->
 
 # Roadmap: Pipeline-oriented Refactoring & Feature Expansion
 
@@ -12,8 +12,8 @@ while extending the morphological tagger to analyze internal structure of
 inflectional morphology (beyond a flat `/INFL` label).
 
 ## Current focus
-**Phase 7** (candidate generation redesign) on `candidate-segmentation`.
-Phase 8 (BiLSTM) resumes on `bilstm` after Phase 7.
+**Phase 8** (BiLSTM) on `bilstm`: Sangah Lee builds the model.
+**Phase 7** (candidate generation) is done except for the open items in it.
 
 ---
 
@@ -71,7 +71,7 @@ Branch: `candidate-segmentation` · Meetings: 2026-11-12, 2026-12-03, 2026-12-07
 
 Pipeline: Stage 1 segmentation → Stage 2 gold piece matching → Stage 3 tag-level rules (deferred) → BiLSTM. Decisions and reasons: `DEVLOG.md` (2026-12-03). Annotation mode keeps its own short candidate list for humans.
 
-Done: gold fix, segmentation (Stage 1), renaming, suffix dictionary, gold piece matching (Stage 2) connected to `tag_tokens()`, old candidate code removed. BiLSTM selection is off in the CLI until the new model arrives.
+Done: gold fix, segmentation (Stage 1), renaming, suffix dictionary, gold piece matching (Stage 2) connected to `tag_tokens()`, old candidate code removed, slimmed gold file, `pipeline.py` (`extract_gold_lookup`, `load_tagged_tokens`, `extract_test_source_ids`), and lexicons that can be built without the test lines. BiLSTM selection is off in the CLI until the new model arrives.
 
 ### Tasks (one item = one commit)
 
@@ -99,7 +99,7 @@ Branch: `bilstm`
 
 Done: BiLSTM re-ranking with `tagged_candidates[0]` as fallback, two-pass `tag_tokens()` with separate forward/backward LSTMs, context integration (`sent_type`-aware neighbors, `<SEP>/<BOS>/<EOS>`, window `n`), `evaluate_model()`.
 
-- ⬜ Hand the new BiLSTM to Sangah Lee: the 12-07 input format (previous/next `n` gold tokens + the token's candidates; line-boundary and context-size parameters), the neighbor context at inference (untagged text has no gold), the training script `run_bilstm_demo.py`, retraining and evaluation, and the accuracy drop after context integration
+- ⬜ Hand the new BiLSTM to Sangah Lee: the 12-07 input format (previous/next `n` gold tokens + the token's candidates; line-boundary and context-size parameters), the neighbor context at inference (untagged text has no gold), the training script `run_bilstm_demo.py`, retraining and evaluation, and the accuracy drop after context integration. For the split, pass the set from `extract_test_source_ids()` to both `load_tagged_tokens(exclude_source_ids=)` and `split_train_test(test_source_ids=)`.
 - ⬜ Turn BiLSTM selection back on when the new model arrives: pass `model`, `vocab`, `model_parameter` to `tag_tokens()` in the three modes of `cli.py`
 - ⬜ Fix `conllu.py` (return inside a for loop; off-by-one ID) before CoNLL-U export is used
 
@@ -157,6 +157,9 @@ Done: BiLSTM re-ranking with `tagged_candidates[0]` as fallback, two-pass `tag_t
 - ~~Remove the old candidate generation code (`analyze_yale()`, `infl_from_tagged_form()`, `is_covered_by_gold()`, `candidate_mining_legacy.py`)~~ (`96321bb`)
 - ~~Count `/UNK` tokens as uncovered in the annotation coverage display~~ (`0e5ec67`)
 - ~~Remove the unused previous-token check from the annotation candidate cache~~ (`59a4425`)
+- ~~Slim the gold file to `source_id`, `token_index`, `unicode_form`, `gold_morph` (and `skipped`)~~ (`e7110f0`, fix `043d1ed`)
+- ~~`pipeline.py`: `extract_gold_lookup`, `load_tagged_tokens`, `scripts/show_pipeline_objects.py`~~ (`15b98e3`, `f857452`, `8b33e26`)
+- ~~Build the lexicons without the test lines: `exclude_source_ids` in the lexicon builders, `extract_test_source_ids`, `load_tagged_tokens(exclude_source_ids=)`, `split_train_test(test_source_ids=)`~~ (`f52c232`, `885d811`, `974ae98`, `459bc26`)
 
 ### Phase 8
 - ~~Rule-based candidates re-ranked by BiLSTM; `tagged_candidates[0]` as fallback~~
